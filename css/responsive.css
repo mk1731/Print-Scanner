@@ -1,63 +1,303 @@
 
-@media (max-width: 850px) {
+/* =====================================
+   TABLET
+===================================== */
+
+@media (max-width: 900px) {
+
+    .main-container {
+        padding: 45px 24px 25px;
+    }
+
     .order-layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0,1fr);
+        gap: 35px;
     }
 
     .summary-card {
         position: static;
+        margin-top: 0;
+        width: 100%;
     }
 
-    .main-container {
-        padding-top: 40px;
+    .form-section {
+        width: 100%;
     }
 }
 
-@media (max-width: 500px) {
+/* =====================================
+   MOBILE
+===================================== */
+
+@media (max-width: 600px) {
+
+    html, body {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
     .navbar {
-        padding: 0 18px;
-        height: 65px;
+        width: 100%;
+        height: 64px;
+        padding: 0 17px;
+    }
+
+    .brand {
+        font-size: 17px;
+        gap: 9px;
+    }
+
+    .brand-icon {
+        width: 33px;
+        height: 33px;
+    }
+
+    .nav-status {
+        font-size: 10px;
+        gap: 6px;
     }
 
     .main-container {
+        width: 100%;
+        max-width: 100%;
         padding: 35px 17px 20px;
-    }
-
-    .hero h1 {
-        letter-spacing: -1.8px;
+        overflow: hidden;
     }
 
     .hero {
         margin-bottom: 35px;
     }
 
-    .print-options {
-        grid-template-columns: 1fr;
+    .hero-tag {
+        font-size: 9px;
+        padding: 8px 11px;
+    }
+
+    .hero h1 {
+        font-size: clamp(37px, 10vw, 48px);
+        letter-spacing: -1.8px;
+        margin: 19px 0 12px;
+    }
+
+    .hero p {
+        font-size: 12px;
+        line-height: 1.8;
+    }
+
+    .order-layout {
+        display: flex;
+        flex-direction: column;
+        gap: 30px;
+        width: 100%;
+    }
+
+    .form-section {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .section-heading h2 {
+        font-size: 20px;
+    }
+
+    .step-number {
+        font-size: 19px;
+    }
+
+    .field-group {
+        margin-bottom: 33px;
+    }
+
+    .field-group input {
+        height: 51px;
+        font-size: 13px;
+    }
+
+    .upload-box {
+        min-height: 190px;
+        padding: 17px;
+    }
+
+    .upload-box h3 {
+        font-size: 14px;
+    }
+
+    .upload-box p {
+        font-size: 11px;
+    }
+
+    /* PDF cards */
+
+    .file-list {
+        gap: 11px;
+    }
+
+    .file-item {
+        display: grid;
+        grid-template-columns: minmax(0,1fr) auto;
+        grid-template-areas:
+            "info remove"
+            "sets sets";
+        gap: 13px;
+        padding: 13px;
+        border-radius: 13px;
+    }
+
+    .file-info {
+        grid-area: info;
+        min-width: 0;
+    }
+
+    .pdf-icon {
+        width: 38px;
+        height: 38px;
+    }
+
+    .file-details strong {
+        font-size: 11px;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+    }
+
+    .file-details small {
+        font-size: 9px;
+    }
+
+    .individual-sets {
+        grid-area: sets;
+        width: 100%;
+        min-width: 0;
+        display: flex;
+        flex-direction: row;
+        justify-content: flex-start;
+        align-items: center;
+        gap: 12px;
+        padding-top: 10px;
+        border-top: 1px solid var(--border);
+    }
+
+    .individual-sets > small {
+        font-size: 9px;
+    }
+
+    .individual-counter {
+        grid-template-columns: 32px 28px 32px;
+        gap: 7px;
+    }
+
+    .individual-counter button {
+        width: 32px;
+        height: 32px;
+    }
+
+    .remove-file {
+        grid-area: remove;
+        width: 31px;
+        height: 31px;
+        justify-self: end;
+    }
+
+    /* Print preferences */
+
+    .preferences-heading {
+        margin-top: 35px;
     }
 
     .preference-card {
         padding: 17px;
     }
 
+    .print-options {
+        grid-template-columns: minmax(0,1fr);
+        gap: 10px;
+    }
+
+    .print-option {
+        min-height: 65px;
+        padding: 12px;
+    }
+
+    .print-option strong {
+        font-size: 12px;
+    }
+
+    .print-option small {
+        font-size: 10px;
+    }
+
+    /* Summary */
+
+    .summary-card {
+        position: static;
+        width: 100%;
+        margin: 0;
+        padding: 23px 19px;
+        border-radius: 19px;
+    }
+
+    .summary-card h2 {
+        font-size: 27px;
+    }
+
+    .summary-description {
+        font-size: 11px;
+    }
+
+    .summary-row {
+        font-size: 11px;
+    }
+
+    .summary-row strong {
+        font-size: 11px;
+    }
+
+    .total-area h1 {
+        font-size: 33px;
+    }
+
+    .submit-button {
+        min-height: 51px;
+        font-size: 11px;
+    }
+
     footer {
         flex-direction: column;
-        gap: 10px;
         align-items: flex-start;
+        gap: 9px;
+        margin-top: 40px;
+        font-size: 11px;
     }
 }
 
-@media (max-width: 500px) {
+/* =====================================
+   SMALL MOBILE
+===================================== */
+
+@media (max-width: 360px) {
+
+    .main-container {
+        padding-left: 13px;
+        padding-right: 13px;
+    }
+
+    .nav-status {
+        font-size: 9px;
+    }
+
+    .hero h1 {
+        font-size: 36px;
+    }
+
     .file-item {
-        flex-wrap: wrap;
+        padding: 10px;
     }
 
-    .file-info {
-        flex: 1 1 100%;
+    .summary-card {
+        padding: 19px 15px;
     }
 
-    .individual-sets {
-        flex-direction: row;
-        justify-content: flex-start;
-        flex: 1;
+    .individual-counter {
+        gap: 5px;
     }
 }

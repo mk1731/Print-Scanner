@@ -194,3 +194,38 @@ document.getElementById("placeOrder").addEventListener("click", () => {
         `Hello ${name}!\n\nYour documents are ready.\nPayment integration will be added in the next phase.`
     );
 });
+
+const testMergeButton = document.getElementById("testMerge");
+
+testMergeButton.addEventListener("click", async () => {
+
+    if (window.selectedPDFs.length === 0) {
+        alert("Please upload PDFs first.");
+        return;
+    }
+
+    testMergeButton.disabled = true;
+    testMergeButton.textContent = "Preparing your PDF...";
+
+    try {
+
+        await downloadMergedPDF();
+
+        alert(
+            "PDF successfully merged!\n\n" +
+            "All documents have been combined according to their individual sets."
+        );
+
+    } catch (error) {
+
+        console.error("PDF Merge Error:", error);
+
+        alert("PDF merging failed: " + error.message);
+
+    } finally {
+
+        testMergeButton.disabled = false;
+        testMergeButton.innerHTML = "<span>↓</span> Test PDF Merging";
+
+    }
+});

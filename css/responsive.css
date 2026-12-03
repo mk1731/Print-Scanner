@@ -1,0 +1,63 @@
+
+@media (max-width: 850px) {
+    .order-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .summary-card {
+        position: static;
+    }
+
+    .main-container {
+        padding-top: 40px;
+    }
+}
+
+@media (max-width: 500px) {
+    .navbar {
+        padding: 0 18px;
+        height: 65px;
+    }
+
+    .main-container {
+        padding: 35px 17px 20px;
+    }
+
+    .hero h1 {
+        letter-spacing: -1.8px;
+    }
+
+    .hero {
+        margin-bottom: 35px;
+    }
+
+    .print-options {
+        grid-template-columns: 1fr;
+    }
+
+    .preference-card {
+        padding: 17px;
+    }
+
+    footer {
+        flex-direction: column;
+        gap: 10px;
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 500px) {
+    .file-item {
+        flex-wrap: wrap;
+    }
+
+    .file-info {
+        flex: 1 1 100%;
+    }
+
+    .individual-sets {
+        flex-direction: row;
+        justify-content: flex-start;
+        flex: 1;
+    }
+}

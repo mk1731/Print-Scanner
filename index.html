@@ -1,0 +1,237 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b1f17">
+
+    <title>Xerox Scanner | Smart Printing</title>
+
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/user.css">
+    <link rel="stylesheet" href="css/responsive.css">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+
+<body>
+
+    <header class="navbar">
+        <a href="#" class="brand">
+            <span class="brand-icon">X</span>
+            <span>Xerox<span class="brand-light">Scanner</span></span>
+        </a>
+
+        <div class="nav-status">
+            <span class="status-dot"></span>
+            Printing Portal
+        </div>
+    </header>
+
+    <main class="main-container">
+
+        <section class="hero">
+            <div class="hero-tag">
+                <span class="hero-tag-dot"></span>
+                SMART CAMPUS PRINTING
+            </div>
+
+            <h1>Print smarter.<br>
+                <span>Skip the queue.</span>
+            </h1>
+
+            <p>
+                Upload your documents, select your preferences
+                and place your print order in just a few steps.
+            </p>
+        </section>
+
+        <section class="order-layout">
+
+            <div class="form-section">
+
+                <div class="section-heading">
+                    <div>
+                        <span class="step-label">STEP 01</span>
+                        <h2>Your details</h2>
+                    </div>
+                    <span class="step-number">01</span>
+                </div>
+
+                <div class="field-group">
+                    <label for="studentName">Student name</label>
+                    <input
+                        type="text"
+                        id="studentName"
+                        placeholder="Enter your full name"
+                        maxlength="80"
+                    >
+                </div>
+
+                <div class="section-heading upload-heading">
+                    <div>
+                        <span class="step-label">STEP 02</span>
+                        <h2>Upload documents</h2>
+                    </div>
+                    <span class="step-number">02</span>
+                </div>
+
+                <label class="upload-box" for="pdfInput" id="uploadBox">
+
+                    <div class="upload-icon">
+                        <svg viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="1.6">
+                            <path d="M12 16V4m-5 5 5-5 5 5"/>
+                            <path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+                        </svg>
+                    </div>
+
+                    <h3>Drop your PDFs here</h3>
+                    <p>or <span>browse files</span> from your device</p>
+                    <small>PDF files only · Multiple files supported</small>
+
+                    <input
+                        type="file"
+                        id="pdfInput"
+                        accept=".pdf,application/pdf"
+                        multiple
+                        hidden
+                    >
+                </label>
+
+                <div id="fileList" class="file-list"></div>
+
+                <div class="section-heading preferences-heading">
+                    <div>
+                        <span class="step-label">STEP 03</span>
+                        <h2>Print preferences</h2>
+                    </div>
+                    <span class="step-number">03</span>
+                </div>
+
+                
+<div class="preference-title">
+    <div>
+        <h3>Individual document sets</h3>
+        <p>Choose the number of copies for each PDF separately.</p>
+    </div>
+</div>
+
+                        <div>
+                            <h3>Number of sets</h3>
+                            <p>How many copies do you need?</p>
+                        </div>
+                    </div>
+
+                    <div class="set-selector">
+                        <button type="button" id="decreaseSets">−</button>
+                        <span id="setCount">1</span>
+                        <button type="button" id="increaseSets">+</button>
+                    </div>
+
+                    <div class="preference-divider"></div>
+
+                    <h3 class="print-title">Print type</h3>
+
+                    <div class="print-options">
+
+                        <label class="print-option selected">
+                            <input type="radio" name="printType"
+                                   value="bw" checked>
+                            <span class="print-symbol bw-symbol">B/W</span>
+                            <span>
+                                <strong>Black & White</strong>
+                                <small>Standard printing</small>
+                            </span>
+                        </label>
+
+                        <label class="print-option">
+                            <input type="radio" name="printType"
+                                   value="color">
+                            <span class="print-symbol color-symbol">CO</span>
+                            <span>
+                                <strong>Colour</strong>
+                                <small>Full colour printing</small>
+                            </span>
+                        </label>
+
+                    </div>
+                </div>
+
+            </div>
+
+            <aside class="summary-card">
+
+                <div class="summary-top">
+                    <span class="summary-label">ORDER SUMMARY</span>
+                    <div class="summary-icon">↗</div>
+                </div>
+
+                <h2>Your print<br>summary.</h2>
+                <p class="summary-description">
+                    Review your order before proceeding to payment.
+                </p>
+
+                <div class="summary-divider"></div>
+
+                <div class="summary-row">
+                    <span>Documents</span>
+                    <strong id="documentCount">0 files</strong>
+                </div>
+
+                <div class="summary-row">
+                    <span>Total pages</span>
+                    <strong id="totalPages">0</strong>
+                </div>
+
+                <div class="summary-row">
+                    <span>Number of sets</span>
+                    <strong id="summarySets">1</strong>
+                </div>
+
+                <div class="summary-row">
+                    <span>Print type</span>
+                    <strong id="summaryType">B&W</strong>
+                </div>
+
+                <div class="summary-divider"></div>
+
+                <div class="summary-row price-row">
+                    <span>Price per page</span>
+                    <strong>₹2.00</strong>
+                </div>
+
+                <div class="total-area">
+                    <span>Estimated total</span>
+                    <h1 id="totalPrice">₹0.00</h1>
+                    <small>Final amount subject to operator confirmation.</small>
+                </div>
+
+                <button type="button" class="submit-button" id="placeOrder">
+                    Continue to payment
+                    <span>→</span>
+                </button>
+
+                <p class="secure-note">
+                    Your documents are handled securely.
+                </p>
+
+            </aside>
+
+        </section>
+
+        <footer>
+            <div class="footer-brand">Xerox<span>Scanner</span></div>
+            <p>Smarter printing for a smarter campus.</p>
+        </footer>
+
+    </main>
+
+    <script src="js/user/calculator.js"></script>
+    <script src="js/user/upload.js"></script>
+
+
+</body>
+</html>

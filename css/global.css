@@ -1,0 +1,155 @@
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'DM Sans', sans-serif;
+    background: #f7faf8;
+    color: var(--text-primary);
+    min-height: 100vh;
+}
+
+button, input {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+.navbar {
+    height: 76px;
+    padding: 0 7%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--green-dark);
+    text-decoration: none;
+    letter-spacing: -0.8px;
+}
+
+.brand-light {
+    font-weight: 500;
+}
+
+.brand-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: var(--green-primary);
+    color: white;
+    display: grid;
+    place-items: center;
+}
+
+.nav-status {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.status-dot, .hero-tag-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--green-bright);
+    border-radius: 50%;
+}
+
+.main-container {
+    max-width: 1160px;
+    margin: auto;
+    padding: 65px 25px 25px;
+}
+
+.hero {
+    margin-bottom: 45px;
+    animation: fadeUp .6s ease both;
+}
+
+.hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--green-primary);
+    background: var(--green-light);
+    padding: 9px 14px;
+    border-radius: 30px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+}
+
+.hero h1 {
+    font-size: clamp(38px, 6vw, 62px);
+    line-height: 1.12;
+    letter-spacing: -2.8px;
+    margin: 22px 0 15px;
+}
+
+.hero h1 span {
+    color: var(--green-primary);
+}
+
+.hero p {
+    max-width: 510px;
+    color: var(--text-secondary);
+    line-height: 1.8;
+    font-size: 14px;
+}
+
+.order-layout {
+    display: grid;
+    grid-template-columns: 1.45fr 0.85fr;
+    gap: 35px;
+    align-items: start;
+}
+
+footer {
+    margin-top: 65px;
+    padding: 25px 0;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.footer-brand {
+    color: var(--green-dark);
+    font-weight: 800;
+    font-size: 15px;
+}
+
+.footer-brand span {
+    font-weight: 400;
+}
+
+@keyframes fadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

@@ -3,15 +3,18 @@ const pdfInput = document.getElementById("pdfInput");
 const fileList = document.getElementById("fileList");
 const uploadBox = document.getElementById("uploadBox");
 
+// Store selected PDFs
 window.selectedPDFs = window.selectedPDFs || [];
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
+// Configure PDF.js worker
 if (window.pdfjsLib) {
     window.pdfjsLib.GlobalWorkerOptions.workerSrc =
         "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 }
 
+// Check whether file is a PDF
 function isPDF(file) {
     return (
         file.type === "application/pdf" ||
@@ -19,6 +22,7 @@ function isPDF(file) {
     );
 }
 
+// Add uploaded PDFs
 async function addPDFs(fileArray) {
     if (!window.pdfjsLib) {
         alert("PDF reader could not load. Please refresh the page.");
@@ -26,6 +30,7 @@ async function addPDFs(fileArray) {
     }
 
     for (const file of fileArray) {
+
         if (!isPDF(file)) {
             alert(`${file.name} is not a PDF file.`);
             continue;
@@ -36,12 +41,15 @@ async function addPDFs(fileArray) {
             continue;
         }
 
+        // Prevent duplicate uploads
         const duplicate = window.selectedPDFs.some(item =>
             item.file.name === file.name &&
             item.file.size === file.size
         );
 
-        if (duplicate) continue;
+        if (duplicate) {
+            continue;
+        }
 
         try {
             const buffer = await file.arrayBuffer();
@@ -54,6 +62,7 @@ async function addPDFs(fileArray) {
                 id: crypto.randomUUID
                     ? crypto.randomUUID()
                     : `${Date.now()}_${Math.random()}`,
+
                 file: file,
                 pages: pdf.numPages,
                 sets: 1
@@ -61,7 +70,10 @@ async function addPDFs(fileArray) {
 
         } catch (error) {
             console.error("PDF reading error:", error);
-            alert(`Could not read ${file.name}. Please check the PDF.`);
+
+            alert(
+                `Could not read ${file.name}. Please check the PDF.`
+            );
         }
     }
 
@@ -72,17 +84,20 @@ async function addPDFs(fileArray) {
     }
 }
 
+// Render uploaded PDF list
 function renderFiles() {
     if (!fileList) return;
 
     fileList.innerHTML = "";
 
     window.selectedPDFs.forEach(item => {
+
         const fileSize = (item.file.size / 1024).toFixed(1);
 
         const element = document.createElement("div");
         element.className = "file-item";
 
+        // File information
         const info = document.createElement("div");
         info.className = "file-info";
 
@@ -97,11 +112,13 @@ function renderFiles() {
         name.textContent = item.file.name;
 
         const meta = document.createElement("small");
-        meta.textContent = `${item.pages} pages · ${fileSize} KB`;
+        meta.textContent =
+            `${item.pages} pages · ${fileSize} KB`;
 
         details.append(name, meta);
         info.append(icon, details);
 
+        // Individual sets controls
         const controls = document.createElement("div");
         controls.className = "individual-sets";
 
@@ -122,14 +139,18 @@ function renderFiles() {
         plus.type = "button";
         plus.textContent = "+";
 
+        // Decrease sets
         minus.addEventListener("click", () => {
             item.sets = Math.max(1, item.sets - 1);
+
             renderFiles();
             updateSummary();
         });
 
+        // Increase sets
         plus.addEventListener("click", () => {
             item.sets = Math.min(50, item.sets + 1);
+
             renderFiles();
             updateSummary();
         });
@@ -137,81 +158,74 @@ function renderFiles() {
         counter.append(minus, value, plus);
         controls.append(label, counter);
 
+        // Remove PDF
         const remove = document.createElement("button");
+
         remove.className = "remove-file";
         remove.type = "button";
         remove.textContent = "×";
+
         remove.setAttribute("aria-label", "Remove PDF");
 
         remove.addEventListener("click", () => {
+
             window.selectedPDFs =
-                window.selectedPDFs.filter(pdf => pdf.id !== item.id);
+                window.selectedPDFs.filter(
+                    pdf => pdf.id !== item.id
+                );
 
             renderFiles();
             updateSummary();
         });
 
         element.append(info, controls, remove);
+
         fileList.append(element);
     });
 }
 
+// File input upload
 if (pdfInput) {
     pdfInput.addEventListener("change", async event => {
-        await addPDFs(Array.from(event.target.files || []));
+
+        await addPDFs(
+            Array.from(event.target.files || [])
+        );
+
+        // Allow selecting the same file again
         pdfInput.value = "";
     });
 }
 
+// Drag and drop upload
 if (uploadBox) {
+
     ["dragenter", "dragover"].forEach(eventName => {
+
         uploadBox.addEventListener(eventName, event => {
+
             event.preventDefault();
+
             uploadBox.classList.add("dragging");
         });
     });
 
     ["dragleave", "drop"].forEach(eventName => {
+
         uploadBox.addEventListener(eventName, event => {
+
             event.preventDefault();
+
             uploadBox.classList.remove("dragging");
         });
     });
 
     uploadBox.addEventListener("drop", async event => {
+
         await addPDFs(
             Array.from(event.dataTransfer?.files || [])
         );
     });
 }
 
-const testMergeButton = document.getElementById("testMerge");
-
-if (testMergeButton) {
-    testMergeButton.addEventListener("click", async () => {
-        if (!window.selectedPDFs.length) {
-            alert("Please upload PDFs first.");
-            return;
-        }
-
-        testMergeButton.disabled = true;
-        testMergeButton.textContent = "Preparing your PDF...";
-
-        try {
-            await downloadMergedPDF();
-
-            alert(
-                "PDF successfully merged!\n\n" +
-                "All documents have been combined according to their individual sets."
-            );
-        } catch (error) {
-            console.error("PDF Merge Error:", error);
-            alert("PDF merging failed: " + error.message);
-        } finally {
-            testMergeButton.disabled = false;
-            testMergeButton.innerHTML = "<span>↓</span> Test PDF Merging";
-        }
-    });
-}
-
-console.log("Xerox Scanner PDF upload system loaded.");
+console.log("Print Scanner PDF upload system loaded.");

@@ -41,7 +41,11 @@ const SUPABASE_KEY =
 
 const BUCKET_NAME = "xerox-pdfs";
 
-const PRICE_PER_PAGE = 2;
+const PRICE_PER_PAGE = {
+    bw: 2,
+    color: 5
+};
+
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
 let isProcessing = false;
@@ -61,6 +65,7 @@ function isPDF(file) {
 }
 
 function validateOrder(name, files, printType) {
+
     if (!name) {
         throw new Error("Please enter your name.");
     }
@@ -69,11 +74,12 @@ function validateOrder(name, files, printType) {
         throw new Error("Please upload a PDF.");
     }
 
-    if (!printType) {
-        throw new Error("Please select print type.");
+    if (!PRICE_PER_PAGE[printType]) {
+        throw new Error("Please select a valid print type.");
     }
 
     for (const item of files) {
+
         if (!isPDF(item.file)) {
             throw new Error(
                 `${item.file?.name || "File"} is not a PDF.`
@@ -149,6 +155,7 @@ async function uploadPDF(file, uid, batchId, index) {
     let response;
 
     try {
+
         response = await fetch(uploadURL, {
             method: "POST",
 
@@ -164,6 +171,7 @@ async function uploadPDF(file, uid, batchId, index) {
         });
 
     } catch (error) {
+
         console.error("Supabase network request failed:", {
             name: error.name,
             message: error.message,
@@ -197,6 +205,7 @@ async function uploadPDF(file, uid, batchId, index) {
     });
 
     if (!response.ok) {
+
         const message =
             responseData.message ||
             responseData.error ||
@@ -221,6 +230,7 @@ async function cleanupUploadedPDFs(paths) {
     if (!paths.length) return;
 
     try {
+
         const user = studentAuth.currentUser;
 
         if (!user) return;
@@ -274,6 +284,7 @@ async function generateDailyToken() {
     );
 
     if (error) {
+
         console.error("Daily token error:", error);
 
         throw new Error(
@@ -338,7 +349,7 @@ async function createOrder(button) {
         );
 
         const totalAmount =
-            totalPages * PRICE_PER_PAGE;
+            totalPages * PRICE_PER_PAGE[printType];
 
 
         // Firebase authentication
@@ -423,6 +434,7 @@ async function createOrder(button) {
                 printType,
                 amount: totalAmount,
 
+                // Payment is NOT automatically verified
                 paymentStatus: "pending",
                 status: "pending",
 
@@ -447,6 +459,8 @@ async function createOrder(button) {
         });
 
 
+        // Show order confirmation
+
         alert(
             "YOUR ORDER IS READY!\n\n" +
             "Hello " + studentName + "!\n\n" +
@@ -454,15 +468,22 @@ async function createOrder(button) {
             "Documents: " + documents.length + "\n" +
             "Printable pages: " + totalPages + "\n" +
             "Print type: " + printType.toUpperCase() + "\n" +
+            "Rate per page: ₹" + PRICE_PER_PAGE[printType] + "\n" +
             "Amount: ₹" + totalAmount + "\n\n" +
             "UPI ID: " + payment.upiId + "\n" +
-            "Order ID: " + orderRef.id
+            "Order ID: " + orderRef.id + "\n\n" +
+            "After returning from payment, click DONE."
         );
 
 
-        // Launch UPI payment
+        // Change button to Done before opening UPI
 
-        button.textContent = "Opening UPI...";
+        button.dataset.orderReady = "true";
+        button.disabled = false;
+        button.textContent = "Done";
+
+
+        // Launch UPI payment
 
         launchUPIPayment({
             amount: totalAmount,
@@ -488,8 +509,11 @@ async function createOrder(button) {
 
         isProcessing = false;
 
-        button.disabled = false;
-        button.textContent = originalText;
+        // Do not reset the button after a successful order
+        if (button.dataset.orderReady !== "true") {
+            button.disabled = false;
+            button.textContent = originalText;
+        }
     }
 }
 
@@ -505,11 +529,18 @@ if (placeOrderButton) {
 
         event.preventDefault();
 
+        // Done means reload to place another order.
+        // It does NOT verify payment.
+        if (placeOrderButton.dataset.orderReady === "true") {
+            window.location.reload();
+            return;
+        }
+
         createOrder(placeOrderButton);
 
     });
 }
 
 console.log(
-    "Xerox Scanner order system loaded with direct REST uploads."
+    "Print Scanner order system loaded with direct REST uploads."
 );

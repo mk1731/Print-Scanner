@@ -1,5 +1,8 @@
 
-const PRICE_PER_PAGE = 2;
+const PRICE_PER_PAGE = {
+    bw: 2,
+    color: 5
+};
 
 window.selectedPDFs = window.selectedPDFs || [];
 
@@ -9,24 +12,33 @@ function updateSummary() {
 
     // Original uploaded pages
     const originalPages = files.reduce(
-        (total, item) => total + item.pages, 0
+        (total, item) => total + item.pages,
+        0
     );
 
     // Pages multiplied by individual sets
     const printablePages = files.reduce(
-        (total, item) => total + (item.pages * item.sets), 0
+        (total, item) => total + (item.pages * item.sets),
+        0
     );
 
     // Sum of all requested sets
     const totalSets = files.reduce(
-        (total, item) => total + item.sets, 0
+        (total, item) => total + item.sets,
+        0
     );
 
-    const printType = document.querySelector(
+    const selectedPrintType = document.querySelector(
         'input[name="printType"]:checked'
-    ).value;
+    );
 
-    const totalPrice = printablePages * PRICE_PER_PAGE;
+    const printType = selectedPrintType
+        ? selectedPrintType.value
+        : "bw";
+
+    const pricePerPage = PRICE_PER_PAGE[printType] || PRICE_PER_PAGE.bw;
+
+    const totalPrice = printablePages * pricePerPage;
 
     document.getElementById("documentCount").textContent =
         `${files.length} files`;
@@ -50,9 +62,11 @@ document.querySelectorAll('input[name="printType"]').forEach(input => {
     input.addEventListener("change", () => {
 
         document.querySelectorAll(".print-option").forEach(option => {
+            const optionInput = option.querySelector("input");
+
             option.classList.toggle(
                 "selected",
-                option.querySelector("input").checked
+                optionInput && optionInput.checked
             );
         });
 

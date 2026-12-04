@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0b1f17">
 
-    <title>Operator Dashboard | Xerox Scanner</title>
+    <title>Operator Dashboard | Print Scanner</title>
 
     <link rel="stylesheet" href="css/variables.css">
     <link rel="stylesheet" href="css/global.css">
@@ -113,8 +113,8 @@
 
 <header class="operator-navbar">
     <a href="index.html" class="brand">
-        <span class="brand-icon">X</span>
-        <span>Xerox<span class="brand-light">Scanner</span></span>
+        <span class="brand-icon">P</span>
+        <span>Print<span class="brand-light">Scanner</span></span>
     </a>
 
     <div class="operator-profile">
@@ -133,7 +133,7 @@
         <span class="step-label">SECURE ACCESS</span>
 
         <h1>Welcome back.</h1>
-        <p>Sign in to manage your Xerox Scanner orders.</p>
+        <p>Sign in to manage your Print Scanner orders.</p>
 
         <form id="loginForm">
 
@@ -226,7 +226,11 @@
 
         <div class="queue-filters">
 
-            <button class="filter-btn active" data-filter="all">
+            <button class="filter-btn active" data-filter="current">
+                Current Orders
+            </button>
+
+            <button class="filter-btn" data-filter="all">
                 All orders
             </button>
 
@@ -259,7 +263,7 @@
     </section>
 
     <footer class="operator-footer">
-        <span>Xerox<span>Scanner</span></span>
+        <span>Print<span>Scanner</span></span>
         <p>Operator Management System</p>
     </footer>
 

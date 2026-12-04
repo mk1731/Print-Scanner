@@ -22,7 +22,7 @@ const OPERATOR_UID = "IrbnxMTJuqh1OxBfZJeVXx6tSOu2";
 const BUCKET_NAME = "xerox-pdfs";
 
 let allOrders = [];
-let activeFilter = "all";
+let activeFilter = "current";
 let unsubscribeOrders = null;
 
 const ordersList = document.getElementById("ordersList");
@@ -41,7 +41,6 @@ const refreshButton = document.getElementById("refreshOrders");
 // UTILITY FUNCTIONS
 // ==========================================
 
-// Escape HTML
 function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
         "&": "&amp;",
@@ -221,7 +220,16 @@ function renderOrders() {
 
     let filteredOrders = [...allOrders];
 
-    if (activeFilter === "pending") {
+    // CURRENT ORDERS:
+    // Payment verified + verified or printing.
+    // Completed orders are excluded.
+    if (activeFilter === "current") {
+        filteredOrders = filteredOrders.filter(order =>
+            order.paymentStatus === "verified" &&
+            ["verified", "printing"].includes(order.status)
+        );
+
+    } else if (activeFilter === "pending") {
         filteredOrders = filteredOrders.filter(order =>
             order.paymentStatus === "pending"
         );
@@ -722,7 +730,7 @@ async function downloadPrintReadyPDF(orderId, button) {
         const link = document.createElement("a");
 
         link.href = downloadURL;
-        link.download = `Xerox_Order_${order.id}.pdf`;
+        link.download = `Print_Scanner_Order_${order.id}.pdf`;
 
         document.body.appendChild(link);
         link.click();
@@ -797,7 +805,7 @@ async function cleanupOrderPDFs(orderId, button = null) {
     }
 
     try {
-        // Delete original PDFs from private Supabase Storage
+        // Delete original PDFs from Supabase Storage
         const { data, error } = await supabase.storage
             .from(BUCKET_NAME)
             .remove(paths);
@@ -964,7 +972,15 @@ if (ordersList) {
 // ==========================================
 
 document.querySelectorAll(".filter-btn").forEach(button => {
+
+    // Set Current Orders as selected by default
+    button.classList.toggle(
+        "active",
+        button.dataset.filter === activeFilter
+    );
+
     button.addEventListener("click", () => {
+
         document.querySelectorAll(".filter-btn").forEach(item => {
             item.classList.remove("active");
         });
@@ -993,10 +1009,13 @@ refreshButton?.addEventListener("click", () => {
 // ==========================================
 
 onAuthStateChanged(auth, user => {
+
     if (user && user.uid === OPERATOR_UID && !user.isAnonymous) {
+
         listenToOrders();
 
     } else {
+
         if (unsubscribeOrders) {
             unsubscribeOrders();
             unsubscribeOrders = null;

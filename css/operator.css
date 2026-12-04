@@ -1,5 +1,7 @@
 
-/* OPERATOR NAVBAR */
+/* =====================================
+   OPERATOR NAVBAR
+===================================== */
 
 .operator-body {
     background: #f6f9f7;
@@ -32,7 +34,9 @@
     box-shadow: 0 0 0 4px #e6f6ec;
 }
 
-/* MAIN CONTAINER */
+/* =====================================
+   MAIN CONTAINER
+===================================== */
 
 .operator-container {
     max-width: 1250px;
@@ -76,7 +80,9 @@
     white-space: nowrap;
 }
 
-/* STATISTICS */
+/* =====================================
+   STATISTICS
+===================================== */
 
 .stats-grid {
     display: grid;
@@ -115,7 +121,9 @@
     font-size: 10px;
 }
 
-/* QUEUE */
+/* =====================================
+   ORDER QUEUE
+===================================== */
 
 .queue-section {
     background: white;
@@ -153,7 +161,9 @@
     color: white;
 }
 
-/* FILTERS */
+/* =====================================
+   FILTERS
+===================================== */
 
 .queue-filters {
     display: flex;
@@ -182,7 +192,9 @@
     border-color: var(--green-dark);
 }
 
-/* ORDER CARDS */
+/* =====================================
+   ORDER CARDS
+===================================== */
 
 .orders-list {
     display: grid;
@@ -281,7 +293,9 @@
     cursor: not-allowed;
 }
 
-/* STATUS BADGES */
+/* =====================================
+   STATUS BADGES
+===================================== */
 
 .order-status {
     font-size: 9px;
@@ -311,7 +325,9 @@
     background: #e7f7ed;
 }
 
-/* EMPTY STATE */
+/* =====================================
+   EMPTY STATE
+===================================== */
 
 .empty-state {
     text-align: center;
@@ -340,7 +356,9 @@
     margin-top: 7px;
 }
 
-/* FOOTER */
+/* =====================================
+   FOOTER
+===================================== */
 
 .operator-footer {
     display: flex;
@@ -355,7 +373,9 @@
     color: var(--green-dark);
 }
 
-/* RESPONSIVE */
+/* =====================================
+   RESPONSIVE
+===================================== */
 
 @media(max-width: 850px) {
     .stats-grid {

@@ -1,5 +1,6 @@
 
 :root {
+    /* Primary brand colours */
     --green-dark: #0b1f17;
     --green-deep: #123b2a;
     --green-primary: #168653;
@@ -7,13 +8,25 @@
     --green-light: #eaf7ef;
     --green-pale: #f5faf6;
 
+    /* Base colours */
     --white: #ffffff;
+    --black: #000000;
     --text-primary: #17251e;
     --text-secondary: #718078;
     --border: #e5ece7;
 
-    --shadow: 0 16px 50px rgba(15, 55, 35, 0.08);
+    /* Status colours */
+    --success: #168653;
+    --warning: #d99427;
+    --danger: #d95745;
+    --info: #3268b0;
 
+    /* Effects */
+    --shadow: 0 16px 50px rgba(15, 55, 35, 0.08);
+    --shadow-hover: 0 20px 55px rgba(15, 55, 35, 0.12);
+
+    /* Layout */
     --radius: 18px;
+    --radius-small: 12px;
     --transition: 0.25s ease;
 }

@@ -456,6 +456,10 @@
     line-height: 1.6;
 }
 
+/* =====================================
+   SUBMIT BUTTON
+===================================== */
+
 .submit-button {
     width: 100%;
     min-height: 53px;
@@ -483,12 +487,23 @@
     font-size: 19px;
 }
 
+.submit-button:disabled {
+    opacity: .6;
+    cursor: wait;
+    transform: none;
+}
+
 .secure-note {
     text-align: center;
     font-size: 9px;
     color: #9db7a7;
     margin-top: 15px;
 }
+
+/* =====================================
+   TEST MERGE BUTTON
+   Kept for compatibility if enabled later
+===================================== */
 
 .test-merge-button {
     width: 100%;

@@ -4,7 +4,6 @@
 ===================================== */
 
 @media (max-width: 900px) {
-
     .main-container {
         padding: 45px 24px 25px;
     }
@@ -30,8 +29,8 @@
 ===================================== */
 
 @media (max-width: 600px) {
-
-    html, body {
+    html,
+    body {
         width: 100%;
         max-width: 100%;
         overflow-x: hidden;
@@ -275,7 +274,6 @@
 ===================================== */
 
 @media (max-width: 360px) {
-
     .main-container {
         padding-left: 13px;
         padding-right: 13px;

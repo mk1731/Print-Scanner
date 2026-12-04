@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0b1f17">
 
-    <title>Xerox Scanner | Smart Printing</title>
+    <title>Print Scanner | Smart Printing</title>
 
     <!-- CSS -->
     <link rel="stylesheet" href="css/variables.css">
@@ -25,8 +25,8 @@
 
 <header class="navbar">
     <a href="#" class="brand">
-        <span class="brand-icon">X</span>
-        <span>Xerox<span class="brand-light">Scanner</span></span>
+        <span class="brand-icon">P</span>
+        <span>Print<span class="brand-light">Scanner</span></span>
     </a>
 
     <div class="nav-status">
@@ -143,7 +143,7 @@
 
                         <span>
                             <strong>Black & White</strong>
-                            <small>Standard printing</small>
+                            <small>₹2 per printable page</small>
                         </span>
                     </label>
 
@@ -158,7 +158,7 @@
 
                         <span>
                             <strong>Colour</strong>
-                            <small>Full colour printing</small>
+                            <small>₹5 per printable page</small>
                         </span>
                     </label>
 
@@ -207,7 +207,7 @@
 
             <div class="summary-row price-row">
                 <span>Price per page</span>
-                <strong>₹2.00</strong>
+                <strong id="pricePerPage">₹2.00</strong>
             </div>
 
             <div class="total-area">
@@ -228,15 +228,6 @@
                 <span>→</span>
             </button>
 
-            <!-- PDF MERGE TEST -->
-            <button
-                type="button"
-                class="test-merge-button"
-                id="testMerge"
-            >
-                ↓ Test PDF Merging
-            </button>
-
             <p class="secure-note">
                 Your documents are handled securely.
             </p>
@@ -248,10 +239,19 @@
     <!-- FOOTER -->
     <footer>
         <div class="footer-brand">
-            Xerox<span>Scanner</span>
+            Print<span>Scanner</span>
         </div>
 
         <p>Smarter printing for a smarter campus.</p>
+
+        <p class="footer-credit">
+            Developed by
+            <a
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+            >Mayuresh Patil</a>
+        </p>
     </footer>
 
 </main>

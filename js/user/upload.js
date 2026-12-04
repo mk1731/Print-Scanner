@@ -3,7 +3,7 @@ const pdfInput = document.getElementById("pdfInput");
 const fileList = document.getElementById("fileList");
 const uploadBox = document.getElementById("uploadBox");
 
-// Store selected PDFs
+// Store selected documents
 window.selectedPDFs = window.selectedPDFs || [];
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
@@ -14,37 +14,94 @@ if (window.pdfjsLib) {
         "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 }
 
-// Check whether file is a PDF
-function isPDF(file) {
-    return (
-        file.type === "application/pdf" ||
-        file.name.toLowerCase().endsWith(".pdf")
-    );
-}
+// Supported file types
+function getFileType(file) {
+    const extension = file.name.split(".").pop().toLowerCase();
 
-// Add uploaded PDFs
-async function addPDFs(fileArray) {
-    if (!window.pdfjsLib) {
-        alert("PDF reader could not load. Please refresh the page.");
-        return;
+    if (
+        file.type === "application/pdf" ||
+        extension === "pdf"
+    ) {
+        return "pdf";
     }
 
+    if (
+        ["jpg", "jpeg"].includes(extension) &&
+        (!file.type || file.type === "image/jpeg")
+    ) {
+        return "jpg";
+    }
+
+    if (
+        extension === "png" &&
+        (!file.type || file.type === "image/png")
+    ) {
+        return "png";
+    }
+
+    return null;
+}
+
+// Check image validity
+function validateImage(file, type) {
+    if (type === "jpg" || type === "png") {
+        return new Promise((resolve, reject) => {
+            const image = new Image();
+            const objectURL = URL.createObjectURL(file);
+
+            image.onload = () => {
+                URL.revokeObjectURL(objectURL);
+
+                if (image.naturalWidth > 0 && image.naturalHeight > 0) {
+                    resolve(true);
+                } else {
+                    reject(new Error("Invalid image dimensions."));
+                }
+            };
+
+            image.onerror = () => {
+                URL.revokeObjectURL(objectURL);
+                reject(new Error("Invalid or corrupted image."));
+            };
+
+            image.src = objectURL;
+        });
+    }
+
+    return Promise.resolve(true);
+}
+
+// Add uploaded documents
+async function addPDFs(fileArray) {
     for (const file of fileArray) {
 
-        if (!isPDF(file)) {
-            alert(`${file.name} is not a PDF file.`);
+        const fileType = getFileType(file);
+
+        // Validate file type
+        if (!fileType) {
+            alert(
+                `${file.name} is not supported.\n\n` +
+                "Only PDF, JPG, JPEG and PNG files are allowed."
+            );
             continue;
         }
 
+        // Validate file size
         if (file.size > MAX_FILE_SIZE) {
             alert(`${file.name} exceeds the 50 MB limit.`);
+            continue;
+        }
+
+        if (file.size === 0) {
+            alert(`${file.name} is empty.`);
             continue;
         }
 
         // Prevent duplicate uploads
         const duplicate = window.selectedPDFs.some(item =>
             item.file.name === file.name &&
-            item.file.size === file.size
+            item.file.size === file.size &&
+            item.file.lastModified === file.lastModified
         );
 
         if (duplicate) {
@@ -52,27 +109,59 @@ async function addPDFs(fileArray) {
         }
 
         try {
-            const buffer = await file.arrayBuffer();
+            let pageCount = 1;
 
-            const pdf = await window.pdfjsLib.getDocument({
-                data: new Uint8Array(buffer)
-            }).promise;
+            // Read PDF and count actual pages
+            if (fileType === "pdf") {
+
+                if (!window.pdfjsLib) {
+                    alert(
+                        "PDF reader could not load. Please refresh the page."
+                    );
+                    continue;
+                }
+
+                const buffer = await file.arrayBuffer();
+
+                const pdf = await window.pdfjsLib.getDocument({
+                    data: new Uint8Array(buffer)
+                }).promise;
+
+                pageCount = pdf.numPages;
+
+                if (!pageCount || pageCount < 1) {
+                    throw new Error("PDF contains no pages.");
+                }
+
+            } else {
+                // Every valid image counts as one printable page
+                await validateImage(file, fileType);
+                pageCount = 1;
+            }
 
             window.selectedPDFs.push({
-                id: crypto.randomUUID
-                    ? crypto.randomUUID()
+                id: window.crypto?.randomUUID
+                    ? window.crypto.randomUUID()
                     : `${Date.now()}_${Math.random()}`,
 
                 file: file,
-                pages: pdf.numPages,
+                fileType: fileType,
+                mimeType: fileType === "pdf"
+                    ? "application/pdf"
+                    : fileType === "png"
+                        ? "image/png"
+                        : "image/jpeg",
+
+                pages: pageCount,
                 sets: 1
             });
 
         } catch (error) {
-            console.error("PDF reading error:", error);
+            console.error("File reading error:", error);
 
             alert(
-                `Could not read ${file.name}. Please check the PDF.`
+                `Could not read ${file.name}.\n\n` +
+                "Please check whether the file is valid and try again."
             );
         }
     }
@@ -84,7 +173,7 @@ async function addPDFs(fileArray) {
     }
 }
 
-// Render uploaded PDF list
+// Render uploaded documents
 function renderFiles() {
     if (!fileList) return;
 
@@ -103,7 +192,13 @@ function renderFiles() {
 
         const icon = document.createElement("div");
         icon.className = "pdf-icon";
-        icon.textContent = "PDF";
+
+        icon.textContent =
+            item.fileType === "pdf"
+                ? "PDF"
+                : item.fileType === "png"
+                    ? "PNG"
+                    : "JPG";
 
         const details = document.createElement("div");
         details.className = "file-details";
@@ -113,7 +208,7 @@ function renderFiles() {
 
         const meta = document.createElement("small");
         meta.textContent =
-            `${item.pages} pages · ${fileSize} KB`;
+            `${item.pages} ${item.pages === 1 ? "page" : "pages"} · ${fileSize} KB`;
 
         details.append(name, meta);
         info.append(icon, details);
@@ -131,6 +226,7 @@ function renderFiles() {
         const minus = document.createElement("button");
         minus.type = "button";
         minus.textContent = "−";
+        minus.setAttribute("aria-label", "Decrease sets");
 
         const value = document.createElement("strong");
         value.textContent = item.sets;
@@ -138,13 +234,17 @@ function renderFiles() {
         const plus = document.createElement("button");
         plus.type = "button";
         plus.textContent = "+";
+        plus.setAttribute("aria-label", "Increase sets");
 
         // Decrease sets
         minus.addEventListener("click", () => {
             item.sets = Math.max(1, item.sets - 1);
 
             renderFiles();
-            updateSummary();
+
+            if (typeof updateSummary === "function") {
+                updateSummary();
+            }
         });
 
         // Increase sets
@@ -152,30 +252,36 @@ function renderFiles() {
             item.sets = Math.min(50, item.sets + 1);
 
             renderFiles();
-            updateSummary();
+
+            if (typeof updateSummary === "function") {
+                updateSummary();
+            }
         });
 
         counter.append(minus, value, plus);
         controls.append(label, counter);
 
-        // Remove PDF
+        // Remove document
         const remove = document.createElement("button");
 
         remove.className = "remove-file";
         remove.type = "button";
         remove.textContent = "×";
 
-        remove.setAttribute("aria-label", "Remove PDF");
+        remove.setAttribute("aria-label", "Remove file");
 
         remove.addEventListener("click", () => {
 
             window.selectedPDFs =
                 window.selectedPDFs.filter(
-                    pdf => pdf.id !== item.id
+                    document => document.id !== item.id
                 );
 
             renderFiles();
-            updateSummary();
+
+            if (typeof updateSummary === "function") {
+                updateSummary();
+            }
         });
 
         element.append(info, controls, remove);
@@ -228,4 +334,4 @@ if (uploadBox) {
     });
 }
 
-console.log("Print Scanner PDF upload system loaded.");
+console.log("Print Scanner PDF and Image upload system loaded.");

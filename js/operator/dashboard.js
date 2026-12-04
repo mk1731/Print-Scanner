@@ -1,7 +1,6 @@
 
 import { auth, db } from "../config/firebase-config.js";
 import { createSupabaseClient } from "../config/supabase-config.js";
-
 import { PDFDocument } from "https://esm.sh/pdf-lib@1.17.1";
 
 import {
@@ -76,7 +75,7 @@ function isToday(timestamp) {
 }
 
 
-// Check whether all documents have uploaded PDFs
+// Check whether all uploaded documents are available in storage
 function hasAllPDFs(order) {
     return Array.isArray(order.documents)
         && order.documents.length > 0
@@ -221,12 +220,11 @@ function renderOrders() {
     let filteredOrders = [...allOrders];
 
     // CURRENT ORDERS:
-    // Payment verified + verified or printing.
-    // Completed orders are excluded.
+    // Show every order until operator marks it completed.
+    // Payment status does not affect this filter.
     if (activeFilter === "current") {
         filteredOrders = filteredOrders.filter(order =>
-            order.paymentStatus === "verified" &&
-            ["verified", "printing"].includes(order.status)
+            order.status !== "completed"
         );
 
     } else if (activeFilter === "pending") {
@@ -323,7 +321,7 @@ function renderOrders() {
                             font-weight:400;
                             color:#718078">
 
-                            ✓ Original PDFs deleted
+                            ✓ Original files deleted
                         </small>
                     </div>
                 `;
@@ -345,7 +343,7 @@ function renderOrders() {
                             data-action="cleanup"
                             data-id="${escapeHTML(order.id)}">
 
-                            Retry PDF Cleanup
+                            Retry File Cleanup
                         </button>
                     </div>
                 `;
@@ -390,7 +388,7 @@ function renderOrders() {
             : "";
 
 
-        // Missing PDF warning
+        // Missing document warning
         const missingPDFMessage =
             order.paymentStatus === "verified" &&
             order.status !== "completed" &&
@@ -400,8 +398,8 @@ function renderOrders() {
                     color:#c77b20;
                     font-size:13px">
 
-                    One or more PDFs are missing from storage.
-                    This order cannot be merged yet.
+                    One or more documents are missing from storage.
+                    This order cannot be prepared yet.
 
                 </p>
             `
@@ -418,7 +416,7 @@ function renderOrders() {
                     color:#c77b20;
                     font-size:13px">
 
-                    PDF cleanup failed:
+                    File cleanup failed:
                     ${escapeHTML(order.pdfCleanupError)}
 
                 </p>
@@ -628,7 +626,7 @@ async function downloadPrintReadyPDF(orderId, button) {
         : [];
 
     if (!documents.length || !hasAllPDFs(order)) {
-        alert("One or more original PDFs are missing.");
+        alert("One or more original documents are missing.");
         return;
     }
 
@@ -643,13 +641,24 @@ async function downloadPrintReadyPDF(orderId, button) {
     try {
         const mergedPDF = await PDFDocument.create();
 
+        mergedPDF.setTitle(`Print Scanner Order ${order.id}`);
+        mergedPDF.setCreator("Print Scanner");
+
         let totalGeneratedPages = 0;
+
+        // A4 dimensions in PDF points. Images are fitted without distortion.
+        const A4_WIDTH = 595.28;
+        const A4_HEIGHT = 841.89;
 
         // Process documents in upload order
         for (let fileIndex = 0; fileIndex < documents.length; fileIndex++) {
             const file = documents[fileIndex];
 
-            if (!Number.isInteger(file.sets) || file.sets < 1) {
+            if (
+                !Number.isInteger(file.sets) ||
+                file.sets < 1 ||
+                file.sets > 50
+            ) {
                 throw new Error(
                     `Invalid set count for ${file.fileName}`
                 );
@@ -660,7 +669,7 @@ async function downloadPrintReadyPDF(orderId, button) {
                     `Downloading ${fileIndex + 1}/${documents.length}...`;
             }
 
-            // Download original PDF
+            // Download original PDF or image from Supabase Storage
             const { data, error } = await supabase.storage
                 .from(BUCKET_NAME)
                 .download(file.storagePath);
@@ -673,27 +682,137 @@ async function downloadPrintReadyPDF(orderId, button) {
 
             const originalBytes = await data.arrayBuffer();
 
-            const sourcePDF = await PDFDocument.load(originalBytes);
+            const extension = String(file.fileName || "")
+                .split(".")
+                .pop()
+                .toLowerCase();
 
-            const sourcePageIndices = sourcePDF.getPageIndices();
-
-            // Duplicate complete document for every requested set
-            for (let setNumber = 0; setNumber < file.sets; setNumber++) {
-                if (button) {
-                    button.textContent =
-                        `Preparing ${file.fileName} — Set ${setNumber + 1}/${file.sets}`;
-                }
-
-                const copiedPages = await mergedPDF.copyPages(
-                    sourcePDF,
-                    sourcePageIndices
+            // New orders store fileType; extension/MIME fallbacks support
+            // older order records and existing PDF orders.
+            const fileType = file.fileType ||
+                (
+                    file.mimeType === "application/pdf" || extension === "pdf"
+                        ? "pdf"
+                        : file.mimeType === "image/png" || extension === "png"
+                            ? "png"
+                            : file.mimeType === "image/jpeg" ||
+                              ["jpg", "jpeg"].includes(extension)
+                                ? "jpg"
+                                : null
                 );
 
-                copiedPages.forEach(page => {
-                    mergedPDF.addPage(page);
-                });
+            if (!fileType) {
+                throw new Error(
+                    `Unsupported file type for ${file.fileName}. Only PDF, JPG, JPEG and PNG are supported.`
+                );
+            }
 
-                totalGeneratedPages += copiedPages.length;
+            // ---------------- PDF DOCUMENT ----------------
+
+            if (fileType === "pdf") {
+                const sourcePDF = await PDFDocument.load(originalBytes);
+
+                const sourcePageIndices = sourcePDF.getPageIndices();
+
+                if (!sourcePageIndices.length) {
+                    throw new Error(
+                        `${file.fileName} contains no pages.`
+                    );
+                }
+
+                // Duplicate complete PDF for every requested set
+                for (
+                    let setNumber = 0;
+                    setNumber < file.sets;
+                    setNumber++
+                ) {
+                    if (button) {
+                        button.textContent =
+                            `Preparing ${file.fileName} — Set ${setNumber + 1}/${file.sets}`;
+                    }
+
+                    const copiedPages = await mergedPDF.copyPages(
+                        sourcePDF,
+                        sourcePageIndices
+                    );
+
+                    copiedPages.forEach(page => {
+                        mergedPDF.addPage(page);
+                    });
+
+                    totalGeneratedPages += copiedPages.length;
+                }
+            }
+
+            // ---------------- JPG / PNG IMAGE ----------------
+
+            else if (fileType === "jpg" || fileType === "png") {
+                let embeddedImage;
+
+                try {
+                    embeddedImage = fileType === "png"
+                        ? await mergedPDF.embedPng(originalBytes)
+                        : await mergedPDF.embedJpg(originalBytes);
+
+                } catch (imageError) {
+                    throw new Error(
+                        `Could not process image ${file.fileName}. Please check that it is a valid JPG or PNG image.`
+                    );
+                }
+
+                const imageWidth = embeddedImage.width;
+                const imageHeight = embeddedImage.height;
+
+                if (!imageWidth || !imageHeight) {
+                    throw new Error(
+                        `Invalid image dimensions: ${file.fileName}`
+                    );
+                }
+
+                // Fit image inside A4 without stretching or cropping
+                const scale = Math.min(
+                    A4_WIDTH / imageWidth,
+                    A4_HEIGHT / imageHeight
+                );
+
+                const displayWidth = imageWidth * scale;
+                const displayHeight = imageHeight * scale;
+
+                // Center image on the A4 page
+                const x = (A4_WIDTH - displayWidth) / 2;
+                const y = (A4_HEIGHT - displayHeight) / 2;
+
+                // Each image is one A4 PDF page per requested set.
+                for (
+                    let setNumber = 0;
+                    setNumber < file.sets;
+                    setNumber++
+                ) {
+                    if (button) {
+                        button.textContent =
+                            `Preparing ${file.fileName} — Set ${setNumber + 1}/${file.sets}`;
+                    }
+
+                    const page = mergedPDF.addPage([
+                        A4_WIDTH,
+                        A4_HEIGHT
+                    ]);
+
+                    page.drawImage(embeddedImage, {
+                        x,
+                        y,
+                        width: displayWidth,
+                        height: displayHeight
+                    });
+
+                    totalGeneratedPages++;
+                }
+            }
+
+            else {
+                throw new Error(
+                    `Unsupported file type: ${file.fileName}`
+                );
             }
         }
 
@@ -767,7 +886,7 @@ async function downloadPrintReadyPDF(orderId, button) {
 
 
 // ==========================================
-// AUTOMATIC PDF CLEANUP
+// AUTOMATIC FILE CLEANUP
 // ==========================================
 
 async function cleanupOrderPDFs(orderId, button = null) {
@@ -784,7 +903,7 @@ async function cleanupOrderPDFs(orderId, button = null) {
     }
 
     if (order.pdfsDeleted) {
-        alert("PDFs have already been deleted.");
+        alert("Original files have already been deleted.");
         return;
     }
 
@@ -793,19 +912,19 @@ async function cleanupOrderPDFs(orderId, button = null) {
         .filter(Boolean);
 
     if (!paths.length) {
-        alert("No stored PDFs found for this order.");
+        alert("No stored documents found for this order.");
         return;
     }
 
-    const originalText = button?.textContent || "Retry PDF Cleanup";
+    const originalText = button?.textContent || "Retry File Cleanup";
 
     if (button) {
         button.disabled = true;
-        button.textContent = "Deleting PDFs...";
+        button.textContent = "Deleting original files...";
     }
 
     try {
-        // Delete original PDFs from Supabase Storage
+        // Delete original documents from Supabase Storage
         const { data, error } = await supabase.storage
             .from(BUCKET_NAME)
             .remove(paths);
@@ -820,26 +939,27 @@ async function cleanupOrderPDFs(orderId, button = null) {
         });
 
         alert(
-            "PDF cleanup successful! ✓\n\n" +
+            "File cleanup successful! ✓\n\n" +
             "Token: " + (order.token || "N/A") + "\n" +
             "Deleted files: " + paths.length + "\n\n" +
             "Order history is safely preserved."
         );
 
     } catch (error) {
-        console.error("PDF cleanup failed:", error);
+        console.error("File cleanup failed:", error);
 
         // Save cleanup failure for retry
         try {
             await updateDoc(doc(db, "orders", orderId), {
                 pdfCleanupError: error.message
             });
+
         } catch (updateError) {
             console.error("Could not save cleanup error:", updateError);
         }
 
         alert(
-            "Order is completed, but PDF deletion failed.\n\n" +
+            "Order is completed, but original file deletion failed.\n\n" +
             error.message +
             "\n\nYou can retry cleanup from the dashboard."
         );
@@ -900,7 +1020,7 @@ async function completeOrder(orderId) {
         "Token: " + (order.token || "Not assigned") + "\n" +
         "Student: " + order.studentName + "\n" +
         "Amount: ₹" + order.amount + "\n\n" +
-        "After completion, original PDFs will be deleted from storage."
+        "After completion, original uploaded files will be deleted from storage."
     );
 
     if (!confirmed) return;
@@ -918,9 +1038,9 @@ async function completeOrder(orderId) {
         updateStats();
         renderOrders();
 
-        alert("Order completed! Starting PDF cleanup...");
+        alert("Order completed! Starting original file cleanup...");
 
-        // Then delete original PDFs
+        // Then delete original uploaded files
         await cleanupOrderPDFs(orderId);
 
     } catch (error) {

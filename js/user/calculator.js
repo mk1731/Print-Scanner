@@ -7,7 +7,6 @@ const PRICE_PER_PAGE = {
 window.selectedPDFs = window.selectedPDFs || [];
 
 function updateSummary() {
-
     const files = window.selectedPDFs;
 
     // Original uploaded pages
@@ -32,46 +31,84 @@ function updateSummary() {
         'input[name="printType"]:checked'
     );
 
-    const printType = selectedPrintType
-        ? selectedPrintType.value
-        : "bw";
+    const printType = selectedPrintType?.value || "bw";
 
-    const pricePerPage = PRICE_PER_PAGE[printType] || PRICE_PER_PAGE.bw;
+    // Automatically select price based on print type
+    const pricePerPage = PRICE_PER_PAGE[printType] ?? PRICE_PER_PAGE.bw;
 
+    // Calculate total price
     const totalPrice = printablePages * pricePerPage;
 
-    document.getElementById("documentCount").textContent =
-        `${files.length} files`;
+    // Update document count
+    const documentCountEl = document.getElementById("documentCount");
 
-    document.getElementById("totalPages").textContent =
-        printablePages;
+    if (documentCountEl) {
+        documentCountEl.textContent = `${files.length} files`;
+    }
 
-    document.getElementById("summarySets").textContent =
-        totalSets;
+    // Update printable pages
+    const totalPagesEl = document.getElementById("totalPages");
 
-    document.getElementById("summaryType").textContent =
-        printType === "bw" ? "B&W" : "Colour";
+    if (totalPagesEl) {
+        totalPagesEl.textContent = printablePages;
+    }
 
-    document.getElementById("totalPrice").textContent =
-        `₹${totalPrice.toFixed(2)}`;
+    // Update total sets
+    const summarySetsEl = document.getElementById("summarySets");
+
+    if (summarySetsEl) {
+        summarySetsEl.textContent = totalSets;
+    }
+
+    // Update print type
+    const summaryTypeEl = document.getElementById("summaryType");
+
+    if (summaryTypeEl) {
+        summaryTypeEl.textContent =
+            printType === "bw" ? "B&W" : "Colour";
+    }
+
+    // Update price per page
+    const pricePerPageEl = document.getElementById("pricePerPage");
+
+    if (pricePerPageEl) {
+        pricePerPageEl.textContent =
+            `₹${pricePerPage.toFixed(2)}`;
+    }
+
+    // Update estimated total
+    const totalPriceEl = document.getElementById("totalPrice");
+
+    if (totalPriceEl) {
+        totalPriceEl.textContent =
+            `₹${totalPrice.toFixed(2)}`;
+    }
 }
 
-// Print type selection
+
+// ==========================================
+// PRINT TYPE SELECTION
+// ==========================================
+
 document.querySelectorAll('input[name="printType"]').forEach(input => {
 
     input.addEventListener("change", () => {
 
         document.querySelectorAll(".print-option").forEach(option => {
-            const optionInput = option.querySelector("input");
+
+            const radio = option.querySelector("input");
 
             option.classList.toggle(
                 "selected",
-                optionInput && optionInput.checked
+                Boolean(radio?.checked)
             );
         });
 
+        // Refresh price and estimated total
         updateSummary();
     });
 });
 
+
+// Initial calculation
 updateSummary();

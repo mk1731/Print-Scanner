@@ -57,11 +57,43 @@ function safeFileName(name) {
     return name.replace(/[^a-zA-Z0-9._-]/g, "_");
 }
 
-function isPDF(file) {
-    return file && (
-        file.type === "application/pdf" ||
-        file.name.toLowerCase().endsWith(".pdf")
-    );
+// Identify supported file types
+function getFileMimeType(file) {
+    if (!file) return null;
+
+    const extension = file.name.split(".").pop().toLowerCase();
+
+    if (
+        extension === "pdf" &&
+        (!file.type || file.type === "application/pdf")
+    ) {
+        return {
+            fileType: "pdf",
+            mimeType: "application/pdf"
+        };
+    }
+
+    if (
+        ["jpg", "jpeg"].includes(extension) &&
+        (!file.type || file.type === "image/jpeg")
+    ) {
+        return {
+            fileType: "jpg",
+            mimeType: "image/jpeg"
+        };
+    }
+
+    if (
+        extension === "png" &&
+        (!file.type || file.type === "image/png")
+    ) {
+        return {
+            fileType: "png",
+            mimeType: "image/png"
+        };
+    }
+
+    return null;
 }
 
 function validateOrder(name, files, printType) {
@@ -71,7 +103,7 @@ function validateOrder(name, files, printType) {
     }
 
     if (!files.length) {
-        throw new Error("Please upload a PDF.");
+        throw new Error("Please upload a PDF or image file.");
     }
 
     if (!PRICE_PER_PAGE[printType]) {
@@ -80,21 +112,30 @@ function validateOrder(name, files, printType) {
 
     for (const item of files) {
 
-        if (!isPDF(item.file)) {
+        const file = item.file;
+        const fileInfo = getFileMimeType(file);
+
+        if (!fileInfo) {
             throw new Error(
-                `${item.file?.name || "File"} is not a PDF.`
+                `${file?.name || "File"} is not supported. Only PDF, JPG, JPEG and PNG files are allowed.`
             );
         }
 
-        if (item.file.size > MAX_FILE_SIZE) {
+        if (file.size > MAX_FILE_SIZE) {
             throw new Error(
-                `${item.file.name} exceeds the 50 MB limit.`
+                `${file.name} exceeds the 50 MB limit.`
+            );
+        }
+
+        if (file.size === 0) {
+            throw new Error(
+                `${file.name} is empty.`
             );
         }
 
         if (!Number.isInteger(item.pages) || item.pages < 1) {
             throw new Error(
-                `Invalid page count: ${item.file.name}`
+                `Invalid page count: ${file.name}`
             );
         }
 
@@ -107,13 +148,31 @@ function validateOrder(name, files, printType) {
                 "Sets must be between 1 and 50."
             );
         }
+
+        // An image must count as exactly one page
+        if (
+            fileInfo.fileType !== "pdf" &&
+            item.pages !== 1
+        ) {
+            throw new Error(
+                `${file.name} must count as one printable page.`
+            );
+        }
     }
 }
 
 
-// ---------------- DIRECT REST PDF UPLOAD ----------------
+// ---------------- DIRECT REST DOCUMENT UPLOAD ----------------
 
-async function uploadPDF(file, uid, batchId, index) {
+async function uploadDocument(file, uid, batchId, index) {
+
+    const fileInfo = getFileMimeType(file);
+
+    if (!fileInfo) {
+        throw new Error(
+            `Unsupported file format: ${file.name}`
+        );
+    }
 
     const fileName =
         `${String(index + 1).padStart(2, "0")}_${safeFileName(file.name)}`;
@@ -143,10 +202,11 @@ async function uploadPDF(file, uid, batchId, index) {
     const uploadURL =
         `${SUPABASE_URL}/storage/v1/object/${BUCKET_NAME}/${encodedPath}`;
 
-    console.log("Starting direct REST PDF upload:", {
+    console.log("Starting direct REST document upload:", {
         fileName,
         fileSize: file.size,
-        fileType: file.type,
+        fileType: fileInfo.fileType,
+        mimeType: fileInfo.mimeType,
         storagePath,
         tokenAvailable: Boolean(token),
         online: navigator.onLine
@@ -162,7 +222,7 @@ async function uploadPDF(file, uid, batchId, index) {
             headers: {
                 "apikey": SUPABASE_KEY,
                 "Authorization": `Bearer ${token}`,
-                "Content-Type": "application/pdf",
+                "Content-Type": fileInfo.mimeType,
                 "Cache-Control": "3600",
                 "x-upsert": "false"
             },
@@ -217,9 +277,13 @@ async function uploadPDF(file, uid, batchId, index) {
         );
     }
 
-    console.log("PDF upload successful:", storagePath);
+    console.log("Document upload successful:", storagePath);
 
-    return storagePath;
+    return {
+        storagePath,
+        fileType: fileInfo.fileType,
+        mimeType: fileInfo.mimeType
+    };
 }
 
 
@@ -256,21 +320,21 @@ async function cleanupUploadedPDFs(paths) {
 
         const result = await response.text();
 
-        console.log("PDF cleanup response:", {
+        console.log("Document cleanup response:", {
             status: response.status,
             response: result
         });
 
         if (!response.ok) {
             console.error(
-                "Uploaded PDF cleanup failed:",
+                "Uploaded document cleanup failed:",
                 response.status,
                 result
             );
         }
 
     } catch (error) {
-        console.error("PDF cleanup network error:", error);
+        console.error("Document cleanup network error:", error);
     }
 }
 
@@ -375,7 +439,7 @@ async function createOrder(button) {
         );
 
 
-        // Upload original PDFs directly through REST
+        // Upload original PDF and image files directly through REST
 
         const batchId = crypto.randomUUID();
 
@@ -383,26 +447,35 @@ async function createOrder(button) {
 
         for (let i = 0; i < files.length; i++) {
 
-            button.textContent =
-                `Uploading PDF ${i + 1}/${files.length}...`;
-
             const item = files[i];
 
-            const storagePath = await uploadPDF(
+            const fileInfo = getFileMimeType(item.file);
+
+            const displayType =
+                fileInfo.fileType === "pdf"
+                    ? "PDF"
+                    : fileInfo.fileType.toUpperCase();
+
+            button.textContent =
+                `Uploading ${displayType} ${i + 1}/${files.length}...`;
+
+            const uploadResult = await uploadDocument(
                 item.file,
                 user.uid,
                 batchId,
                 i
             );
 
-            uploadedPaths.push(storagePath);
+            uploadedPaths.push(uploadResult.storagePath);
 
             documents.push({
                 fileName: item.file.name,
+                fileType: uploadResult.fileType,
+                mimeType: uploadResult.mimeType,
                 pages: item.pages,
                 sets: item.sets,
                 printablePages: item.pages * item.sets,
-                storagePath
+                storagePath: uploadResult.storagePath
             });
         }
 
@@ -495,7 +568,7 @@ async function createOrder(button) {
 
         console.error("ORDER FAILURE:", error);
 
-        // Delete uploaded PDFs if order was not saved
+        // Delete uploaded files if order was not saved
         if (!orderSaved) {
             await cleanupUploadedPDFs(uploadedPaths);
         }
@@ -542,5 +615,5 @@ if (placeOrderButton) {
 }
 
 console.log(
-    "Print Scanner order system loaded with direct REST uploads."
+    "Print Scanner PDF and image order system loaded with direct REST uploads."
 );

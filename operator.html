@@ -1,6 +1,7 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,6 +13,7 @@
     <link rel="stylesheet" href="css/global.css">
     <link rel="stylesheet" href="css/operator.css">
     <link rel="stylesheet" href="css/responsive.css">
+    <link rel="stylesheet" href="css/user.css">
 
     <style>
         [hidden] {
@@ -32,7 +34,7 @@
             background: white;
             border: 1px solid #e5ece7;
             border-radius: 20px;
-            box-shadow: 0 16px 50px rgba(15,55,35,.08);
+            box-shadow: 0 16px 50px rgba(15, 55, 35, .08);
         }
 
         .operator-login-card h1 {
@@ -111,166 +113,338 @@
 
 <body class="operator-body">
 
-<header class="operator-navbar">
-    <a href="index.html" class="brand">
-        <span class="brand-icon">P</span>
-        <span>Print<span class="brand-light">Scanner</span></span>
-    </a>
+    <!-- OPERATOR NAVBAR -->
 
-    <div class="operator-profile">
-        <span class="online-indicator"></span>
-        <span>Operator Panel</span>
-        <button class="logout-button" id="logoutButton" hidden>
-            Logout
-        </button>
-    </div>
-</header>
+    <header class="operator-navbar">
 
-<!-- OPERATOR LOGIN -->
-<section class="operator-login-wrapper" id="loginSection">
-    <div class="operator-login-card">
+        <a href="index.html" class="brand">
+            <span class="brand-icon">P</span>
+            <span>Print<span class="brand-light">Scanner</span></span>
+        </a>
 
-        <span class="step-label">SECURE ACCESS</span>
+        <div class="operator-profile">
+            <span class="online-indicator"></span>
+            <span>Operator Panel</span>
 
-        <h1>Welcome back.</h1>
-        <p>Sign in to manage your Print Scanner orders.</p>
-
-        <form id="loginForm">
-
-            <div class="login-field">
-                <label for="operatorEmail">Email address</label>
-                <input
-                    type="email"
-                    id="operatorEmail"
-                    placeholder="Enter your email"
-                    autocomplete="username"
-                    required
-                >
-            </div>
-
-            <div class="login-field">
-                <label for="operatorPassword">Password</label>
-                <input
-                    type="password"
-                    id="operatorPassword"
-                    placeholder="Enter your password"
-                    autocomplete="current-password"
-                    required
-                >
-            </div>
-
-            <p class="login-error" id="loginError" role="alert" hidden></p>
-
-            <button type="submit" class="login-submit" id="loginButton">
-                Sign in
+            <button class="logout-button" id="logoutButton" hidden>
+                Logout
             </button>
-
-        </form>
-    </div>
-</section>
-
-<!-- OPERATOR DASHBOARD -->
-<main class="operator-container" id="dashboardSection" hidden>
-
-    <section class="operator-heading">
-        <div>
-            <span class="step-label">PRINT SHOP MANAGEMENT</span>
-            <h1>Heyy <span>Operator.</span></h1>
-            <p>Manage your print orders and keep the queue moving.</p>
         </div>
 
-        <div class="today-date" id="todayDate"></div>
+    </header>
+
+
+    <!-- OPERATOR LOGIN -->
+
+    <section class="operator-login-wrapper" id="loginSection">
+
+        <div class="operator-login-card">
+
+            <span class="step-label">SECURE ACCESS</span>
+
+            <h1>Welcome back.</h1>
+
+            <p>
+                Sign in to manage your Print Scanner orders.
+            </p>
+
+            <form id="loginForm">
+
+                <div class="login-field">
+
+                    <label for="operatorEmail">
+                        Email address
+                    </label>
+
+                    <input
+                        type="email"
+                        id="operatorEmail"
+                        placeholder="Enter your email"
+                        autocomplete="username"
+                        required
+                    >
+
+                </div>
+
+                <div class="login-field">
+
+                    <label for="operatorPassword">
+                        Password
+                    </label>
+
+                    <input
+                        type="password"
+                        id="operatorPassword"
+                        placeholder="Enter your password"
+                        autocomplete="current-password"
+                        required
+                    >
+
+                </div>
+
+                <p
+                    class="login-error"
+                    id="loginError"
+                    role="alert"
+                    hidden>
+                </p>
+
+                <button
+                    type="submit"
+                    class="login-submit"
+                    id="loginButton">
+
+                    Sign in
+
+                </button>
+
+            </form>
+
+        </div>
+
     </section>
 
-    <section class="stats-grid">
 
-        <div class="stat-card">
-            <span>Today's orders</span>
-            <h2 id="totalOrders">0</h2>
-            <small>All received orders</small>
-        </div>
+    <!-- OPERATOR DASHBOARD -->
 
-        <div class="stat-card">
-            <span>Payment pending</span>
-            <h2 id="pendingOrders">0</h2>
-            <small>Awaiting verification</small>
-        </div>
+    <main
+        class="operator-container"
+        id="dashboardSection"
+        hidden>
 
-        <div class="stat-card">
-            <span>Currently printing</span>
-            <h2 id="printingOrders">0</h2>
-            <small>Active print jobs</small>
-        </div>
+        <!-- DASHBOARD HEADING -->
 
-        <div class="stat-card">
-            <span>Completed</span>
-            <h2 id="completedOrders">0</h2>
-            <small>Finished orders</small>
-        </div>
+        <section class="operator-heading">
 
-    </section>
-
-    <section class="queue-section">
-
-        <div class="queue-heading">
             <div>
-                <span class="step-label">ORDER MANAGEMENT</span>
-                <h2>Incoming orders</h2>
-                <p>Review, verify and process student print requests.</p>
+
+                <span class="step-label">
+                    PRINT SHOP MANAGEMENT
+                </span>
+
+                <h1>
+                    Heyy <span>Operator.</span>
+                </h1>
+
+                <p>
+                    Manage your print orders and keep the queue moving.
+                </p>
+
             </div>
 
-            <button class="refresh-button" id="refreshOrders">
-                ↻ Refresh
-            </button>
-        </div>
+            <div
+                class="today-date"
+                id="todayDate">
+            </div>
 
-        <div class="queue-filters">
+        </section>
 
-            <button class="filter-btn active" data-filter="current">
-                Current Orders
-            </button>
 
-            <button class="filter-btn" data-filter="all">
-                All orders
-            </button>
+        <!-- STATISTICS -->
 
-            <button class="filter-btn" data-filter="pending">
-                Payment pending
-            </button>
+        <section class="stats-grid">
 
-            <button class="filter-btn" data-filter="verified">
-                Verified
-            </button>
+            <div class="stat-card">
 
-            <button class="filter-btn" data-filter="printing">
-                Printing
-            </button>
+                <span>Today's orders</span>
 
-            <button class="filter-btn" data-filter="completed">
-                Completed
-            </button>
+                <h2 id="totalOrders">0</h2>
 
-        </div>
+                <small>All received orders</small>
 
-        <div class="orders-list" id="ordersList"></div>
+            </div>
 
-        <div class="empty-state" id="emptyState" hidden>
-            <div class="empty-icon">✓</div>
-            <h3>No orders found</h3>
-            <p>There are no orders in this category.</p>
-        </div>
+            <div class="stat-card">
 
-    </section>
+                <span>Payment pending</span>
 
-    <footer class="operator-footer">
-        <span>Print<span>Scanner</span></span>
-        <p>Operator Management System</p>
-    </footer>
+                <h2 id="pendingOrders">0</h2>
 
-</main>
+                <small>Awaiting verification</small>
 
-<script type="module" src="js/operator/dashboard.js"></script>
-<script type="module" src="js/operator/auth.js"></script>
+            </div>
+
+            <div class="stat-card">
+
+                <span>Currently printing</span>
+
+                <h2 id="printingOrders">0</h2>
+
+                <small>Active print jobs</small>
+
+            </div>
+
+            <div class="stat-card">
+
+                <span>Completed</span>
+
+                <h2 id="completedOrders">0</h2>
+
+                <small>Finished orders</small>
+
+            </div>
+
+        </section>
+
+
+        <!-- ORDER MANAGEMENT -->
+
+        <section class="queue-section">
+
+            <div class="queue-heading">
+
+                <div>
+
+                    <span class="step-label">
+                        ORDER MANAGEMENT
+                    </span>
+
+                    <h2>Incoming orders</h2>
+
+                    <p>
+                        Review, verify and process student print requests.
+                    </p>
+
+                </div>
+
+                <button
+                    class="refresh-button"
+                    id="refreshOrders">
+
+                    ↻ Refresh
+
+                </button>
+
+            </div>
+
+
+            <!-- ORDER FILTERS -->
+
+            <div class="queue-filters">
+
+                <button
+                    class="filter-btn active"
+                    data-filter="current">
+
+                    Current Orders
+
+                </button>
+
+                <button
+                    class="filter-btn"
+                    data-filter="all">
+
+                    All orders
+
+                </button>
+
+                <button
+                    class="filter-btn"
+                    data-filter="pending">
+
+                    Payment pending
+
+                </button>
+
+                <button
+                    class="filter-btn"
+                    data-filter="verified">
+
+                    Verified
+
+                </button>
+
+                <button
+                    class="filter-btn"
+                    data-filter="printing">
+
+                    Printing
+
+                </button>
+
+                <button
+                    class="filter-btn"
+                    data-filter="completed">
+
+                    Completed
+
+                </button>
+
+            </div>
+
+
+            <!-- ORDERS LIST -->
+
+            <div
+                class="orders-list"
+                id="ordersList">
+            </div>
+
+
+            <!-- EMPTY STATE -->
+
+            <div
+                class="empty-state"
+                id="emptyState"
+                hidden>
+
+                <div class="empty-icon">✓</div>
+
+                <h3>No orders found</h3>
+
+                <p>
+                    There are no orders in this category.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- FOOTER -->
+
+        <footer class="operator-footer">
+
+            <div class="footer-left">
+
+                <div class="footer-brand">
+                    Print<span>Scanner</span>
+                </div>
+
+                <div class="footer-credit">
+                    Developed by
+                    <a
+                        href="https://mayureshpatil.netlify.app/"
+                        target="_blank"
+                        rel="noopener noreferrer">
+
+                        Mayuresh Patil
+
+                    </a>
+                </div>
+
+            </div>
+
+            <p class="footer-tagline">
+                Smarter printing for a smarter campus.
+            </p>
+
+        </footer>
+
+    </main>
+
+
+    <!-- JAVASCRIPT -->
+
+    <script
+        type="module"
+        src="js/operator/dashboard.js">
+    </script>
+
+    <script
+        type="module"
+        src="js/operator/auth.js">
+    </script>
 
 </body>
 </html>

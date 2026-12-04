@@ -19,7 +19,15 @@ export function createSupabaseClient(firebaseAuth) {
                     throw new Error("Firebase user is not authenticated.");
                 }
 
-                return await user.getIdToken();
+                const token = await user.getIdToken();
+
+                if (!token) {
+                    throw new Error("Firebase ID token is missing.");
+                }
+
+                console.log("Supabase: Firebase access token obtained.");
+
+                return token;
             },
             auth: {
                 persistSession: false,

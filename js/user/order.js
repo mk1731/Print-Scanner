@@ -15,7 +15,10 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 import { createSupabaseClient } from "../config/supabase-config.js";
-import { launchUPIPayment, getPaymentDetails } from "./payment.js";
+import {
+    launchUPIPayment,
+    getPaymentDetails
+} from "./payment.js";
 
 const studentApp = initializeApp(app.options, "studentApp");
 const studentAuth = getAuth(studentApp);
@@ -32,7 +35,6 @@ function safeFileName(name) {
     return name.replace(/[^a-zA-Z0-9._-]/g, "_");
 }
 
-
 async function uploadPDF(file, uid, batchId, index) {
     const fileName =
         `${String(index + 1).padStart(2, "0")}_${safeFileName(file.name)}`;
@@ -40,6 +42,16 @@ async function uploadPDF(file, uid, batchId, index) {
     const storagePath = `${uid}/${batchId}/${fileName}`;
 
     try {
+        const token = await studentAuth.currentUser.getIdToken();
+
+        console.log("Upload diagnostics:", {
+            fileName,
+            fileSize: file.size,
+            firebaseUid: uid,
+            tokenAvailable: Boolean(token),
+            bucket: BUCKET_NAME
+        });
+
         const { data, error } = await supabase.storage
             .from(BUCKET_NAME)
             .upload(storagePath, file, {
@@ -48,32 +60,38 @@ async function uploadPDF(file, uid, batchId, index) {
             });
 
         if (error) {
-            console.error("Supabase upload response:", error);
+            console.error("Supabase Storage error:", {
+                message: error.message,
+                status: error.status,
+                statusCode: error.statusCode,
+                name: error.name
+            });
 
             throw new Error(
-                `Supabase ${error.statusCode || error.status || ""}: ${error.message}`
+                `Storage error (${error.statusCode || error.status || "unknown"}): ${error.message}`
             );
         }
 
-        console.log("PDF uploaded successfully:", data);
+        console.log("PDF upload successful:", data);
 
         return storagePath;
 
     } catch (error) {
-        console.error("PDF upload network error:", error);
+        console.error("PDF upload diagnostic:", error);
 
         throw new Error(
-            "PDF upload failed: " +
-            (error.message || "Unknown network error")
+            `PDF upload failed: ${error.message || "Network error"}`
         );
     }
 }
 
-
 async function generateDailyToken() {
     const { data, error } = await supabase.rpc("generate_daily_token");
 
-    if (error) throw new Error(error.message);
+    if (error) {
+        console.error("Token RPC error:", error);
+        throw new Error("Token generation failed: " + error.message);
+    }
 
     if (typeof data !== "string" || !data.includes("/")) {
         throw new Error("Invalid daily token.");
@@ -138,7 +156,7 @@ async function createOrder(button) {
 
         const totalAmount = totalPages * PRICE_PER_PAGE;
 
-        button.textContent = "Connecting...";
+        button.textContent = "Connecting to Firebase...";
 
         let user = studentAuth.currentUser;
 
@@ -149,11 +167,14 @@ async function createOrder(button) {
 
         await user.getIdToken(true);
 
+        console.log("Firebase authenticated:", user.uid);
+
         const batchId = crypto.randomUUID();
         const documents = [];
 
         for (let i = 0; i < files.length; i++) {
-            button.textContent = `Uploading PDF ${i + 1}/${files.length}...`;
+            button.textContent =
+                `Uploading PDF ${i + 1}/${files.length}...`;
 
             const item = files[i];
 
@@ -209,7 +230,6 @@ async function createOrder(button) {
             token
         });
 
-        // Visible confirmation and payment details
         alert(
             "YOUR ORDER IS READY!\n\n" +
             "Hello " + studentName + "!\n\n" +
@@ -219,40 +239,27 @@ async function createOrder(button) {
             "Print type: " + printType.toUpperCase() + "\n" +
             "Amount: ₹" + totalAmount + "\n\n" +
             "UPI ID: " + payment.upiId + "\n" +
-            "Order ID: " + orderRef.id + "\n\n" +
-            "Press OK to continue to UPI payment."
+            "Order ID: " + orderRef.id
         );
 
         button.textContent = "Opening UPI...";
 
-        // Attempt UPI app launch
-        try {
-            launchUPIPayment({
-                amount: totalAmount,
-                orderId: orderRef.id,
-                token
-            });
-        } catch (paymentError) {
-            console.error("UPI launch error:", paymentError);
-
-            alert(
-                "Order saved, but UPI app could not open.\n\n" +
-                "UPI ID: " + payment.upiId + "\n" +
-                "Amount: ₹" + payment.amount + "\n" +
-                "Order ID: " + payment.orderId
-            );
-        }
+        launchUPIPayment({
+            amount: totalAmount,
+            orderId: orderRef.id,
+            token
+        });
 
     } catch (error) {
-        console.error("Order failed:", error);
+        console.error("ORDER FAILURE:", error);
 
-        if (!orderSaved && uploadedPaths.length) {
+        if (!orderSaved && uploadedPaths.length > 0) {
             const { error: cleanupError } = await supabase.storage
                 .from(BUCKET_NAME)
                 .remove(uploadedPaths);
 
             if (cleanupError) {
-                console.error("PDF cleanup failed:", cleanupError);
+                console.error("PDF cleanup error:", cleanupError);
             }
         }
 
@@ -265,7 +272,6 @@ async function createOrder(button) {
     }
 }
 
-// Capture the button click before other handlers
 document.addEventListener("click", (event) => {
     const target = event.target;
 
@@ -282,4 +288,4 @@ document.addEventListener("click", (event) => {
     createOrder(button);
 }, true);
 
-console.log("Xerox Scanner payment system loaded.");
+console.log("Xerox Scanner order system loaded.");

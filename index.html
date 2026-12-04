@@ -263,20 +263,6 @@
 <script src="js/user/calculator.js"></script>
 <script src="js/user/upload.js"></script>
 <script type="module" src="js/user/order.js"></script>
-<script type="module">
-    import "./js/user/storage-test.js";
 
-    window.addEventListener("DOMContentLoaded", () => {
-        const button = document.createElement("button");
-
-        button.textContent = "Test Mobile Storage";
-        button.style.cssText =
-            "display:block;margin:20px auto;padding:15px;";
-
-        button.onclick = window.testDirectSupabaseUpload;
-
-        document.body.appendChild(button);
-    });
-</script>
 </body>
 </html>

@@ -17,34 +17,47 @@ import {
     serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
-import { createSupabaseClient } from "../config/supabase-config.js";
+import {
+    createSupabaseClient
+} from "../config/supabase-config.js";
 
 import {
     launchUPIPayment,
     getPaymentDetails
 } from "./payment.js";
 
+// ---------------- CONFIGURATION ----------------
+
 const studentApp = initializeApp(app.options, "studentApp");
+
 const studentAuth = getAuth(studentApp);
 const studentDB = getFirestore(studentApp);
+
 const supabase = createSupabaseClient(studentAuth);
 
-const PRICE_PER_PAGE = 2;
+const SUPABASE_URL =
+    "https://pgvvwryjzhefgrrmhaiz.supabase.co";
+
+const SUPABASE_KEY =
+    "sb_publishable_JH37kCre3lHzpcF7pvP2_A_6XNPGTcL";
+
 const BUCKET_NAME = "xerox-pdfs";
+const PRICE_PER_PAGE = 2;
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 
 let isProcessing = false;
+
+// ---------------- HELPERS ----------------
 
 function safeFileName(name) {
     return name.replace(/[^a-zA-Z0-9._-]/g, "_");
 }
 
 function isPDF(file) {
-    return file &&
-        (
-            file.type === "application/pdf" ||
-            file.name.toLowerCase().endsWith(".pdf")
-        );
+    return file && (
+        file.type === "application/pdf" ||
+        file.name.toLowerCase().endsWith(".pdf")
+    );
 }
 
 function validateOrder(name, files, printType) {
@@ -62,51 +75,113 @@ function validateOrder(name, files, printType) {
 
     for (const item of files) {
         if (!isPDF(item.file)) {
-            throw new Error(`${item.file?.name || "File"} is not a PDF.`);
+            throw new Error("Only PDF files are allowed.");
         }
 
         if (item.file.size > MAX_FILE_SIZE) {
-            throw new Error(`${item.file.name} exceeds 50 MB.`);
+            throw new Error(
+                `${item.file.name} exceeds the 50 MB limit.`
+            );
         }
 
         if (!Number.isInteger(item.pages) || item.pages < 1) {
-            throw new Error(`Invalid page count: ${item.file.name}`);
+            throw new Error(
+                `Invalid PDF page count: ${item.file.name}`
+            );
         }
 
-        if (!Number.isInteger(item.sets) || item.sets < 1 || item.sets > 50) {
+        if (!Number.isInteger(item.sets) ||
+            item.sets < 1 ||
+            item.sets > 50) {
             throw new Error("Sets must be between 1 and 50.");
         }
     }
 }
 
+// ---------------- STORAGE DIAGNOSTIC ----------------
+
+async function diagnoseStorageConnection() {
+    const user = studentAuth.currentUser;
+
+    if (!user) {
+        throw new Error("Firebase user is not authenticated.");
+    }
+
+    const token = await user.getIdToken(true);
+
+    console.log("========== STORAGE DIAGNOSTIC ==========");
+    console.log("Online:", navigator.onLine);
+    console.log("Firebase UID:", user.uid);
+    console.log("Firebase token available:", Boolean(token));
+    console.log("Supabase URL:", SUPABASE_URL);
+    console.log("Bucket:", BUCKET_NAME);
+
+    try {
+        const response = await fetch(
+            `${SUPABASE_URL}/storage/v1/object/info/${BUCKET_NAME}/${encodeURIComponent(user.uid)}/connection-test.pdf`,
+            {
+                method: "GET",
+                headers: {
+                    "apikey": SUPABASE_KEY,
+                    "Authorization": `Bearer ${token}`
+                }
+            }
+        );
+
+        const responseText = await response.text();
+
+        console.log("Storage diagnostic HTTP status:", response.status);
+        console.log("Storage diagnostic response:", responseText);
+
+        console.log(
+            "Storage server reachable:",
+            true
+        );
+
+        return {
+            reachable: true,
+            status: response.status
+        };
+
+    } catch (error) {
+        console.error("STORAGE NETWORK DIAGNOSTIC FAILED:", {
+            name: error.name,
+            message: error.message,
+            online: navigator.onLine
+        });
+
+        return {
+            reachable: false,
+            message: error.message
+        };
+    }
+}
+
+// ---------------- PDF UPLOAD ----------------
+
 async function uploadPDF(file, uid, batchId, index) {
     const fileName =
         `${String(index + 1).padStart(2, "0")}_${safeFileName(file.name)}`;
 
-    const storagePath = `${uid}/${batchId}/${fileName}`;
+    const storagePath =
+        `${uid}/${batchId}/${fileName}`;
+
+    console.log("Starting upload:", {
+        fileName,
+        fileSize: file.size,
+        fileType: file.type,
+        storagePath
+    });
+
+    const diagnostic = await diagnoseStorageConnection();
+
+    if (!diagnostic.reachable) {
+        console.warn(
+            "Storage diagnostic could not reach server. Trying actual upload anyway."
+        );
+    }
 
     try {
-        const user = studentAuth.currentUser;
-
-        if (!user) {
-            throw new Error("Firebase authentication is missing.");
-        }
-
-        const token = await user.getIdToken();
-
-        if (!token) {
-            throw new Error("Firebase ID token is missing.");
-        }
-
-        console.log("Starting PDF upload:", {
-            fileName,
-            fileSize: file.size,
-            fileType: file.type,
-            uid,
-            tokenAvailable: true,
-            online: navigator.onLine
-        });
-
         const { data, error } = await supabase.storage
             .from(BUCKET_NAME)
             .upload(storagePath, file, {
@@ -116,41 +191,48 @@ async function uploadPDF(file, uid, batchId, index) {
             });
 
         if (error) {
-            console.error("Supabase upload response:", error);
+            console.error("SUPABASE STORAGE ERROR:", {
+                message: error.message,
+                status: error.status,
+                statusCode: error.statusCode,
+                name: error.name
+            });
 
             throw new Error(
-                `Supabase ${error.status || ""}: ${error.message}`
+                `Supabase: ${error.message} (Status: ${error.status || "No HTTP response"})`
             );
         }
 
-        console.log("PDF uploaded successfully:", data);
+        console.log("PDF UPLOAD SUCCESS:", data);
 
         return storagePath;
 
     } catch (error) {
-        console.error("PDF upload failed:", {
-            name: error.name,
-            message: error.message,
-            stack: error.stack,
-            online: navigator.onLine,
-            fileName: file.name,
-            fileSize: file.size
-        });
+        console.error("FINAL PDF UPLOAD ERROR:", error);
 
-        throw new Error(
-            error.message === "Failed to fetch"
-                ? "Mobile browser could not complete the storage request. Check the browser console/network error."
-                : `PDF upload failed: ${error.message}`
-        );
+        if (error.message === "Failed to fetch") {
+            throw new Error(
+                "Browser could not reach Supabase Storage. Check the Storage diagnostic logs."
+            );
+        }
+
+        throw error;
     }
 }
 
+// ---------------- DAILY TOKEN ----------------
+
 async function generateDailyToken() {
-    const { data, error } = await supabase.rpc("generate_daily_token");
+    const { data, error } = await supabase.rpc(
+        "generate_daily_token"
+    );
 
     if (error) {
-        console.error("Token RPC error:", error);
-        throw new Error("Token generation failed: " + error.message);
+        console.error("TOKEN GENERATION ERROR:", error);
+
+        throw new Error(
+            "Token generation failed: " + error.message
+        );
     }
 
     if (typeof data !== "string" || !data.includes("/")) {
@@ -160,15 +242,19 @@ async function generateDailyToken() {
     return data;
 }
 
+// ---------------- CREATE ORDER ----------------
+
 async function createOrder(button) {
     if (isProcessing) return;
 
     isProcessing = true;
 
     const originalText = button.textContent;
+
     button.disabled = true;
 
     const uploadedPaths = [];
+
     let orderSaved = false;
 
     try {
@@ -193,22 +279,30 @@ async function createOrder(button) {
             0
         );
 
-        const totalAmount = totalPages * PRICE_PER_PAGE;
+        const totalAmount =
+            totalPages * PRICE_PER_PAGE;
+
+        // FIREBASE AUTHENTICATION
 
         button.textContent = "Connecting to Firebase...";
 
         let user = studentAuth.currentUser;
 
         if (!user || !user.isAnonymous) {
-            const result = await signInAnonymously(studentAuth);
+            const result =
+                await signInAnonymously(studentAuth);
+
             user = result.user;
         }
 
         await user.getIdToken(true);
 
-        console.log("Firebase authenticated:", user.uid);
+        console.log("Firebase authentication successful:", user.uid);
+
+        // UPLOAD PDFs
 
         const batchId = crypto.randomUUID();
+
         const documents = [];
 
         for (let i = 0; i < files.length; i++) {
@@ -235,9 +329,13 @@ async function createOrder(button) {
             });
         }
 
+        // GENERATE TOKEN
+
         button.textContent = "Generating token...";
 
         const token = await generateDailyToken();
+
+        // SAVE FIRESTORE ORDER
 
         button.textContent = "Saving order...";
 
@@ -261,7 +359,9 @@ async function createOrder(button) {
 
         orderSaved = true;
 
-        console.log("Order saved:", orderRef.id);
+        console.log("ORDER SAVED:", orderRef.id);
+
+        // PAYMENT
 
         const payment = getPaymentDetails({
             amount: totalAmount,
@@ -294,32 +394,47 @@ async function createOrder(button) {
 
         if (!orderSaved && uploadedPaths.length > 0) {
             try {
-                const { error: cleanupError } = await supabase.storage
-                    .from(BUCKET_NAME)
-                    .remove(uploadedPaths);
+                const { error: cleanupError } =
+                    await supabase.storage
+                        .from(BUCKET_NAME)
+                        .remove(uploadedPaths);
 
                 if (cleanupError) {
-                    console.error("PDF cleanup error:", cleanupError);
+                    console.error(
+                        "CLEANUP ERROR:",
+                        cleanupError
+                    );
                 }
             } catch (cleanupError) {
-                console.error("PDF cleanup exception:", cleanupError);
+                console.error(
+                    "CLEANUP EXCEPTION:",
+                    cleanupError
+                );
             }
         }
 
-        alert("Order failed: " + (error.message || error));
+        alert(
+            "Order failed:\n\n" +
+            (error.message || "Unknown error")
+        );
 
     } finally {
         isProcessing = false;
+
         button.disabled = false;
         button.textContent = originalText;
     }
 }
 
-const placeOrderButton = document.getElementById("placeOrder");
+// ---------------- BUTTON EVENT ----------------
+
+const placeOrderButton =
+    document.getElementById("placeOrder");
 
 if (placeOrderButton) {
     placeOrderButton.addEventListener("click", event => {
         event.preventDefault();
+
         createOrder(placeOrderButton);
     });
 }

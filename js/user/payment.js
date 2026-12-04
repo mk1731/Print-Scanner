@@ -1,4 +1,4 @@
-const MERCHANT_UPI_ID = "deepalipatil1985@okicici";
+const MERCHANT_UPI_ID = "deepali.patil151985@okicici";
 const MERCHANT_NAME = "Xerox Scanner";
 
 export function getUPIPaymentLink({ amount, orderId, token }) {
@@ -43,7 +43,7 @@ export function getPaymentDetails({ amount, orderId, token }) {
         amount: Number(amount).toFixed(2),
         orderId,
         token: token || "",
-        note: `Xerox Order ${token || orderId}`,
+        note: ` ${token || orderId}`,
         upiLink: getUPIPaymentLink({
             amount,
             orderId,

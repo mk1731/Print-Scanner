@@ -50,6 +50,32 @@ async function uploadPDF(file, uid, batchId, index) {
   return storagePath;
 }
 
+// Generate a unique daily token using Supabase PostgreSQL
+async function generateDailyToken() {
+  const { data, error } = await supabase.rpc("generate_daily_token");
+
+  if (error) {
+    console.error("SUPABASE TOKEN ERROR:", {
+      message: error.message,
+      code: error.code,
+      details: error.details,
+      hint: error.hint
+    });
+
+    throw new Error(
+      `Token error: ${error.message} | Code: ${error.code || "N/A"}`
+    );
+  }
+
+  console.log("Generated token:", data);
+
+  if (typeof data !== "string" || !data.includes("/")) {
+    throw new Error("Invalid token received: " + JSON.stringify(data));
+  }
+
+  return data;
+}
+
 async function createOrder() {
   const studentName =
     document.getElementById("studentName")?.value.trim();
@@ -107,6 +133,7 @@ async function createOrder() {
     const batchId = crypto.randomUUID();
     const documents = [];
 
+    // Upload PDFs
     for (let i = 0; i < files.length; i++) {
       const item = files[i];
 
@@ -131,9 +158,16 @@ async function createOrder() {
       });
     }
 
+    // Generate token after successful uploads
+    placeOrderButton.textContent = "Generating token...";
+
+    const token = await generateDailyToken();
+
+    // Save order in Firestore
     placeOrderButton.textContent = "Saving order...";
 
     const orderData = {
+      token,
       ownerUid: user.uid,
       studentName,
       documents,
@@ -153,7 +187,8 @@ async function createOrder() {
     );
 
     alert(
-      `Order placed successfully!\n\n` +
+      `Order placed successfully! 🎉\n\n` +
+      `Your Token: ${token}\n` +
       `Order ID: ${orderRef.id}\n` +
       `Total pages: ${totalPages}\n` +
       `Amount: ₹${totalAmount}`

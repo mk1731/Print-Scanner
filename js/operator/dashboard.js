@@ -241,7 +241,7 @@ function renderOrders() {
             `;
         }
 
-        // Show combined download only after payment verification
+        // Combined print-ready PDF download
         const printReadyButton =
             order.paymentStatus === "verified" &&
             hasAllPDFs(order)
@@ -272,6 +272,38 @@ function renderOrders() {
             `
             : "";
 
+        // Daily token display
+        const tokenHTML = `
+            <div style="
+                display:inline-block;
+                min-width:110px;
+                padding:10px 16px;
+                margin-bottom:12px;
+                border:1px solid #b9dfca;
+                border-radius:12px;
+                background:#effaf3">
+
+                <span style="
+                    display:block;
+                    color:#168653;
+                    font-size:10px;
+                    font-weight:800;
+                    letter-spacing:1.5px">
+                    DAILY TOKEN
+                </span>
+
+                <strong style="
+                    display:block;
+                    margin-top:3px;
+                    color:#126b42;
+                    font-size:28px;
+                    line-height:1.2;
+                    letter-spacing:1px">
+                    ${escapeHTML(order.token || "—")}
+                </strong>
+            </div>
+        `;
+
         card.innerHTML = `
             <div style="
                 display:flex;
@@ -281,6 +313,10 @@ function renderOrders() {
                 flex-wrap:wrap">
 
                 <div>
+                    ${tokenHTML}
+
+                    <br>
+
                     <span style="font-size:13px;color:#718078">
                         ORDER ID
                     </span>
@@ -400,6 +436,7 @@ async function verifyPayment(orderId) {
 
     const confirmed = confirm(
         "PAYMENT VERIFICATION\n\n" +
+        "Token: " + (order.token || "Not assigned") + "\n" +
         "Order: " + order.id + "\n" +
         "Student: " + order.studentName + "\n" +
         "Expected amount: ₹" + order.amount + "\n\n" +
@@ -461,7 +498,7 @@ async function downloadPrintReadyPDF(orderId, button) {
 
         let totalGeneratedPages = 0;
 
-        // Process documents in the exact order uploaded by the student
+        // Process documents in upload order
         for (let fileIndex = 0; fileIndex < documents.length; fileIndex++) {
             const file = documents[fileIndex];
 
@@ -491,10 +528,9 @@ async function downloadPrintReadyPDF(orderId, button) {
 
             const sourcePDF = await PDFDocument.load(originalBytes);
 
-            const sourcePageIndices = sourcePDF
-                .getPageIndices();
+            const sourcePageIndices = sourcePDF.getPageIndices();
 
-            // Duplicate the complete document for each requested set
+            // Duplicate complete document for every requested set
             for (let setNumber = 0; setNumber < file.sets; setNumber++) {
                 if (button) {
                     button.textContent =
@@ -559,6 +595,7 @@ async function downloadPrintReadyPDF(orderId, button) {
 
         alert(
             "Print-ready PDF created successfully!\n\n" +
+            "Token: " + (order.token || "Not assigned") + "\n" +
             "Order: " + order.id + "\n" +
             "Total pages: " + totalGeneratedPages + "\n" +
             "Documents: " + documents.length + "\n\n" +
@@ -589,6 +626,7 @@ async function startPrinting(orderId) {
 
     const confirmed = confirm(
         "Start printing this order?\n\n" +
+        "Token: " + (order.token || "Not assigned") + "\n" +
         "Student: " + order.studentName + "\n" +
         "Amount: ₹" + order.amount + "\n" +
         "Documents: " + (order.documentCount || 0)
@@ -611,8 +649,11 @@ async function startPrinting(orderId) {
 
 // Complete order
 async function completeOrder(orderId) {
+    const order = allOrders.find(item => item.id === orderId);
+
     const confirmed = confirm(
-        "Mark this order as completed and ready for pickup?"
+        "Mark this order as completed and ready for pickup?\n\n" +
+        "Token: " + (order?.token || "Not assigned")
     );
 
     if (!confirmed) return;

@@ -32,23 +32,43 @@ function safeFileName(name) {
     return name.replace(/[^a-zA-Z0-9._-]/g, "_");
 }
 
+
 async function uploadPDF(file, uid, batchId, index) {
     const fileName =
         `${String(index + 1).padStart(2, "0")}_${safeFileName(file.name)}`;
 
     const storagePath = `${uid}/${batchId}/${fileName}`;
 
-    const { error } = await supabase.storage
-        .from(BUCKET_NAME)
-        .upload(storagePath, file, {
-            contentType: "application/pdf",
-            upsert: false
-        });
+    try {
+        const { data, error } = await supabase.storage
+            .from(BUCKET_NAME)
+            .upload(storagePath, file, {
+                contentType: "application/pdf",
+                upsert: false
+            });
 
-    if (error) throw error;
+        if (error) {
+            console.error("Supabase upload response:", error);
 
-    return storagePath;
+            throw new Error(
+                `Supabase ${error.statusCode || error.status || ""}: ${error.message}`
+            );
+        }
+
+        console.log("PDF uploaded successfully:", data);
+
+        return storagePath;
+
+    } catch (error) {
+        console.error("PDF upload network error:", error);
+
+        throw new Error(
+            "PDF upload failed: " +
+            (error.message || "Unknown network error")
+        );
+    }
 }
+
 
 async function generateDailyToken() {
     const { data, error } = await supabase.rpc("generate_daily_token");

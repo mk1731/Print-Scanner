@@ -1,5 +1,19 @@
 
-import { auth } from "../config/firebase-config.js";
+import { app } from "../config/firebase-config.js";
+
+import {
+    initializeApp
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+
+import {
+    getAuth,
+    signInAnonymously
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+const studentApp =
+    initializeApp(app.options, "studentApp");
+
+const studentAuth = getAuth(studentApp);
 
 const SUPABASE_URL =
     "https://pgvvwryjzhefgrrmhaiz.supabase.co";
@@ -11,34 +25,48 @@ const BUCKET = "xerox-pdfs";
 
 window.testDirectSupabaseUpload = async function () {
     try {
-        const user = auth.currentUser;
+        let user = studentAuth.currentUser;
 
-        if (!user) {
-            throw new Error("Firebase user not authenticated.");
+        if (!user || !user.isAnonymous) {
+            const result = await signInAnonymously(studentAuth);
+            user = result.user;
         }
 
         const token = await user.getIdToken(true);
 
-        console.log("Firebase UID:", user.uid);
-        console.log("Token available:", Boolean(token));
+        const payload = JSON.parse(
+            atob(
+                token.split(".")[1]
+                    .replace(/-/g, "+")
+                    .replace(/_/g, "/")
+            )
+        );
+
+        console.log("FIREBASE JWT:", {
+            uid: user.uid,
+            issuer: payload.iss,
+            audience: payload.aud,
+            role: payload.role || "MISSING",
+            provider: payload.firebase?.sign_in_provider
+        });
 
         const testFile = new Blob(
-            ["Xerox Scanner mobile upload test"],
+            ["Xerox Scanner storage diagnostic"],
             { type: "application/pdf" }
         );
 
-        const fileName =
-            `${user.uid}/diagnostic/mobile-test-${Date.now()}.pdf`;
+        const path =
+            `${user.uid}/diagnostic/mobile-${Date.now()}.pdf`;
 
-        console.log("Starting direct REST upload...");
+        console.log("Starting direct Supabase upload...");
 
         const response = await fetch(
-            `${SUPABASE_URL}/storage/v1/object/${BUCKET}/${fileName}`,
+            `${SUPABASE_URL}/storage/v1/object/${BUCKET}/${path}`,
             {
                 method: "POST",
                 headers: {
-                    "apikey": SUPABASE_KEY,
-                    "Authorization": `Bearer ${token}`,
+                    apikey: SUPABASE_KEY,
+                    Authorization: `Bearer ${token}`,
                     "Content-Type": "application/pdf",
                     "x-upsert": "false"
                 },
@@ -46,23 +74,20 @@ window.testDirectSupabaseUpload = async function () {
             }
         );
 
-        const responseBody = await response.text();
+        const result = await response.text();
 
-        console.log("DIRECT UPLOAD STATUS:", response.status);
-        console.log("DIRECT UPLOAD RESPONSE:", responseBody);
+        console.log("HTTP STATUS:", response.status);
+        console.log("RESPONSE:", result);
 
         alert(
-            "Direct upload HTTP status: " + response.status +
-            "\n\nResponse:\n" + responseBody
+            `HTTP Status: ${response.status}\n\n${result}`
         );
 
     } catch (error) {
-        console.error("DIRECT UPLOAD FAILED:", error);
+        console.error("DIRECT UPLOAD TEST:", error);
 
         alert(
-            "Direct upload failed:\n" +
-            error.message +
-            "\n\nCheck browser console for details."
+            "Direct upload failed:\n" + error.message
         );
     }
 };

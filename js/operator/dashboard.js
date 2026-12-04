@@ -36,6 +36,11 @@ const completedOrdersEl = document.getElementById("completedOrders");
 const todayDate = document.getElementById("todayDate");
 const refreshButton = document.getElementById("refreshOrders");
 
+
+// ==========================================
+// UTILITY FUNCTIONS
+// ==========================================
+
 // Escape HTML
 function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -47,6 +52,7 @@ function escapeHTML(value) {
     })[char]);
 }
 
+
 // Today's date
 if (todayDate) {
     todayDate.textContent = new Date().toLocaleDateString("en-IN", {
@@ -56,6 +62,7 @@ if (todayDate) {
         year: "numeric"
     });
 }
+
 
 // Check today's orders
 function isToday(timestamp) {
@@ -69,7 +76,19 @@ function isToday(timestamp) {
         && orderDate.getFullYear() === now.getFullYear();
 }
 
-// Dashboard statistics
+
+// Check whether all documents have uploaded PDFs
+function hasAllPDFs(order) {
+    return Array.isArray(order.documents)
+        && order.documents.length > 0
+        && order.documents.every(file => Boolean(file.storagePath));
+}
+
+
+// ==========================================
+// DASHBOARD STATISTICS
+// ==========================================
+
 function updateStats() {
     const todaysOrders = allOrders.filter(order =>
         isToday(order.createdAt)
@@ -98,7 +117,11 @@ function updateStats() {
     }
 }
 
-// Status labels
+
+// ==========================================
+// ORDER STATUS
+// ==========================================
+
 function getStatusLabel(order) {
     if (order.paymentStatus === "pending") {
         return "Payment Pending";
@@ -113,14 +136,11 @@ function getStatusLabel(order) {
     return labels[order.status] || "Order Received";
 }
 
-// Check whether all documents have uploaded PDFs
-function hasAllPDFs(order) {
-    return Array.isArray(order.documents)
-        && order.documents.length > 0
-        && order.documents.every(file => Boolean(file.storagePath));
-}
 
-// Render document information
+// ==========================================
+// RENDER DOCUMENTS
+// ==========================================
+
 function renderDocuments(order) {
     const documents = Array.isArray(order.documents)
         ? order.documents
@@ -151,7 +171,51 @@ function renderDocuments(order) {
     `).join("");
 }
 
-// Render order cards
+
+// ==========================================
+// DAILY TOKEN DISPLAY
+// ==========================================
+
+function renderToken(order) {
+    return `
+        <div style="
+            display:inline-block;
+            min-width:110px;
+            padding:10px 16px;
+            margin-bottom:12px;
+            border:1px solid #b9dfca;
+            border-radius:12px;
+            background:#effaf3">
+
+            <span style="
+                display:block;
+                color:#168653;
+                font-size:10px;
+                font-weight:800;
+                letter-spacing:1.5px">
+                DAILY TOKEN
+            </span>
+
+            <strong style="
+                display:block;
+                margin-top:3px;
+                color:#126b42;
+                font-size:28px;
+                line-height:1.2;
+                letter-spacing:1px">
+
+                ${escapeHTML(order.token || "—")}
+
+            </strong>
+        </div>
+    `;
+}
+
+
+// ==========================================
+// RENDER ORDER CARDS
+// ==========================================
+
 function renderOrders() {
     if (!ordersList) return;
 
@@ -200,6 +264,7 @@ function renderOrders() {
 
         let actionHTML = "";
 
+        // Payment pending
         if (order.paymentStatus === "pending") {
             actionHTML = `
                 <button
@@ -211,6 +276,7 @@ function renderOrders() {
                 </button>
             `;
 
+        // Payment verified
         } else if (order.status === "verified") {
             actionHTML = `
                 <button
@@ -222,6 +288,7 @@ function renderOrders() {
                 </button>
             `;
 
+        // Printing
         } else if (order.status === "printing") {
             actionHTML = `
                 <button
@@ -233,17 +300,70 @@ function renderOrders() {
                 </button>
             `;
 
+        // Completed
+        } else if (order.status === "completed") {
+
+            if (order.pdfsDeleted) {
+                actionHTML = `
+                    <div style="
+                        color:#168653;
+                        font-weight:600">
+
+                        ✓ Completed
+                        <br>
+                        <small style="
+                            font-weight:400;
+                            color:#718078">
+
+                            ✓ Original PDFs deleted
+                        </small>
+                    </div>
+                `;
+
+            } else if (hasAllPDFs(order)) {
+                actionHTML = `
+                    <div>
+                        <span style="
+                            color:#168653;
+                            font-weight:600">
+
+                            ✓ Completed
+                        </span>
+
+                        <br><br>
+
+                        <button
+                            class="refresh-button"
+                            data-action="cleanup"
+                            data-id="${escapeHTML(order.id)}">
+
+                            Retry PDF Cleanup
+                        </button>
+                    </div>
+                `;
+
+            } else {
+                actionHTML = `
+                    <span style="color:#168653;font-weight:600">
+                        ✓ Completed
+                    </span>
+                `;
+            }
+
         } else {
             actionHTML = `
-                <span style="color:#168653;font-weight:600">
-                    ✓ Completed
+                <span style="color:#718078;font-weight:600">
+                    Order Received
                 </span>
             `;
         }
 
-        // Combined print-ready PDF download
+
+        // Print-ready PDF download
         const printReadyButton =
             order.paymentStatus === "verified" &&
+            order.status !== "completed" &&
+            !order.pdfsDeleted &&
             hasAllPDFs(order)
             ? `
                 <button
@@ -261,48 +381,42 @@ function renderOrders() {
             `
             : "";
 
+
+        // Missing PDF warning
         const missingPDFMessage =
             order.paymentStatus === "verified" &&
+            order.status !== "completed" &&
             !hasAllPDFs(order)
             ? `
-                <p style="color:#c77b20;font-size:13px">
+                <p style="
+                    color:#c77b20;
+                    font-size:13px">
+
                     One or more PDFs are missing from storage.
                     This order cannot be merged yet.
+
                 </p>
             `
             : "";
 
-        // Daily token display
-        const tokenHTML = `
-            <div style="
-                display:inline-block;
-                min-width:110px;
-                padding:10px 16px;
-                margin-bottom:12px;
-                border:1px solid #b9dfca;
-                border-radius:12px;
-                background:#effaf3">
 
-                <span style="
-                    display:block;
-                    color:#168653;
-                    font-size:10px;
-                    font-weight:800;
-                    letter-spacing:1.5px">
-                    DAILY TOKEN
-                </span>
+        // Cleanup failure message
+        const cleanupErrorMessage =
+            order.status === "completed" &&
+            !order.pdfsDeleted &&
+            order.pdfCleanupError
+            ? `
+                <p style="
+                    color:#c77b20;
+                    font-size:13px">
 
-                <strong style="
-                    display:block;
-                    margin-top:3px;
-                    color:#126b42;
-                    font-size:28px;
-                    line-height:1.2;
-                    letter-spacing:1px">
-                    ${escapeHTML(order.token || "—")}
-                </strong>
-            </div>
-        `;
+                    PDF cleanup failed:
+                    ${escapeHTML(order.pdfCleanupError)}
+
+                </p>
+            `
+            : "";
+
 
         card.innerHTML = `
             <div style="
@@ -313,11 +427,14 @@ function renderOrders() {
                 flex-wrap:wrap">
 
                 <div>
-                    ${tokenHTML}
+                    ${renderToken(order)}
 
                     <br>
 
-                    <span style="font-size:13px;color:#718078">
+                    <span style="
+                        font-size:13px;
+                        color:#718078">
+
                         ORDER ID
                     </span>
 
@@ -339,7 +456,10 @@ function renderOrders() {
                         ₹${escapeHTML(order.amount)}
                     </h2>
 
-                    <span style="font-size:13px;color:#718078">
+                    <span style="
+                        font-size:13px;
+                        color:#718078">
+
                         ${escapeHTML(getStatusLabel(order))}
                     </span>
                 </div>
@@ -378,13 +498,19 @@ function renderOrders() {
             ${printReadyButton}
 
             ${missingPDFMessage}
+
+            ${cleanupErrorMessage}
         `;
 
         ordersList.appendChild(card);
     });
 }
 
-// Live Firestore listener
+
+// ==========================================
+// LIVE FIRESTORE LISTENER
+// ==========================================
+
 function listenToOrders() {
     if (unsubscribeOrders) {
         unsubscribeOrders();
@@ -428,7 +554,11 @@ function listenToOrders() {
     );
 }
 
-// Verify payment manually
+
+// ==========================================
+// VERIFY PAYMENT
+// ==========================================
+
 async function verifyPayment(orderId) {
     const order = allOrders.find(item => item.id === orderId);
 
@@ -462,7 +592,11 @@ async function verifyPayment(orderId) {
     }
 }
 
-// Download individual source PDF and duplicate its pages by sets
+
+// ==========================================
+// DOWNLOAD PRINT-READY MERGED PDF
+// ==========================================
+
 async function downloadPrintReadyPDF(orderId, button) {
     const order = allOrders.find(item => item.id === orderId);
 
@@ -473,6 +607,11 @@ async function downloadPrintReadyPDF(orderId, button) {
 
     if (order.paymentStatus !== "verified") {
         alert("Please verify payment before downloading.");
+        return;
+    }
+
+    if (order.status === "completed" || order.pdfsDeleted) {
+        alert("This order has already been completed.");
         return;
     }
 
@@ -513,7 +652,7 @@ async function downloadPrintReadyPDF(orderId, button) {
                     `Downloading ${fileIndex + 1}/${documents.length}...`;
             }
 
-            // Download original PDF from private Supabase Storage
+            // Download original PDF
             const { data, error } = await supabase.storage
                 .from(BUCKET_NAME)
                 .download(file.storagePath);
@@ -618,7 +757,98 @@ async function downloadPrintReadyPDF(orderId, button) {
     }
 }
 
-// Start printing
+
+// ==========================================
+// AUTOMATIC PDF CLEANUP
+// ==========================================
+
+async function cleanupOrderPDFs(orderId, button = null) {
+    const order = allOrders.find(item => item.id === orderId);
+
+    if (!order) {
+        alert("Order not found.");
+        return;
+    }
+
+    if (order.status !== "completed") {
+        alert("Only completed orders can be cleaned up.");
+        return;
+    }
+
+    if (order.pdfsDeleted) {
+        alert("PDFs have already been deleted.");
+        return;
+    }
+
+    const paths = (order.documents || [])
+        .map(file => file.storagePath)
+        .filter(Boolean);
+
+    if (!paths.length) {
+        alert("No stored PDFs found for this order.");
+        return;
+    }
+
+    const originalText = button?.textContent || "Retry PDF Cleanup";
+
+    if (button) {
+        button.disabled = true;
+        button.textContent = "Deleting PDFs...";
+    }
+
+    try {
+        // Delete original PDFs from private Supabase Storage
+        const { data, error } = await supabase.storage
+            .from(BUCKET_NAME)
+            .remove(paths);
+
+        if (error) throw error;
+
+        // Preserve order history in Firestore
+        await updateDoc(doc(db, "orders", orderId), {
+            pdfsDeleted: true,
+            pdfsDeletedAt: serverTimestamp(),
+            pdfCleanupError: null
+        });
+
+        alert(
+            "PDF cleanup successful! ✓\n\n" +
+            "Token: " + (order.token || "N/A") + "\n" +
+            "Deleted files: " + paths.length + "\n\n" +
+            "Order history is safely preserved."
+        );
+
+    } catch (error) {
+        console.error("PDF cleanup failed:", error);
+
+        // Save cleanup failure for retry
+        try {
+            await updateDoc(doc(db, "orders", orderId), {
+                pdfCleanupError: error.message
+            });
+        } catch (updateError) {
+            console.error("Could not save cleanup error:", updateError);
+        }
+
+        alert(
+            "Order is completed, but PDF deletion failed.\n\n" +
+            error.message +
+            "\n\nYou can retry cleanup from the dashboard."
+        );
+
+    } finally {
+        if (button) {
+            button.disabled = false;
+            button.textContent = originalText;
+        }
+    }
+}
+
+
+// ==========================================
+// START PRINTING
+// ==========================================
+
 async function startPrinting(orderId) {
     const order = allOrders.find(item => item.id === orderId);
 
@@ -647,24 +877,43 @@ async function startPrinting(orderId) {
     }
 }
 
-// Complete order
+
+// ==========================================
+// COMPLETE ORDER + AUTOMATIC CLEANUP
+// ==========================================
+
 async function completeOrder(orderId) {
     const order = allOrders.find(item => item.id === orderId);
 
+    if (!order) return;
+
     const confirmed = confirm(
-        "Mark this order as completed and ready for pickup?\n\n" +
-        "Token: " + (order?.token || "Not assigned")
+        "Mark this order as completed?\n\n" +
+        "Token: " + (order.token || "Not assigned") + "\n" +
+        "Student: " + order.studentName + "\n" +
+        "Amount: ₹" + order.amount + "\n\n" +
+        "After completion, original PDFs will be deleted from storage."
     );
 
     if (!confirmed) return;
 
     try {
+        // First save completed status in Firestore
         await updateDoc(doc(db, "orders", orderId), {
             status: "completed",
             updatedAt: serverTimestamp()
         });
 
-        alert("Order marked as completed.");
+        // Update local order immediately so cleanup can proceed
+        order.status = "completed";
+
+        updateStats();
+        renderOrders();
+
+        alert("Order completed! Starting PDF cleanup...");
+
+        // Then delete original PDFs
+        await cleanupOrderPDFs(orderId);
 
     } catch (error) {
         console.error("Completion error:", error);
@@ -673,7 +922,11 @@ async function completeOrder(orderId) {
     }
 }
 
-// Handle order card actions
+
+// ==========================================
+// ORDER CARD ACTION HANDLER
+// ==========================================
+
 if (ordersList) {
     ordersList.addEventListener("click", event => {
         const button = event.target.closest("button[data-action]");
@@ -698,10 +951,18 @@ if (ordersList) {
         if (action === "download-merged") {
             downloadPrintReadyPDF(orderId, button);
         }
+
+        if (action === "cleanup") {
+            cleanupOrderPDFs(orderId, button);
+        }
     });
 }
 
-// Filters
+
+// ==========================================
+// FILTERS
+// ==========================================
+
 document.querySelectorAll(".filter-btn").forEach(button => {
     button.addEventListener("click", () => {
         document.querySelectorAll(".filter-btn").forEach(item => {
@@ -716,13 +977,21 @@ document.querySelectorAll(".filter-btn").forEach(button => {
     });
 });
 
-// Refresh dashboard
+
+// ==========================================
+// REFRESH DASHBOARD
+// ==========================================
+
 refreshButton?.addEventListener("click", () => {
     updateStats();
     renderOrders();
 });
 
-// Operator authentication guard
+
+// ==========================================
+// OPERATOR AUTHENTICATION GUARD
+// ==========================================
+
 onAuthStateChanged(auth, user => {
     if (user && user.uid === OPERATOR_UID && !user.isAnonymous) {
         listenToOrders();
